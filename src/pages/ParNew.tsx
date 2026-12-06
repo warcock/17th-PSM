@@ -1,14 +1,16 @@
-import { useMemo, useState } from 'react'
-import { useNavigate, useSearchParams, Link } from 'react-router-dom'
+import { useEffect, useMemo, useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useDatabase } from '../lib/store'
 import { useAuth } from '../contexts/AuthContext'
 import { PageHeader, Field, StatusChip } from '../components/ui'
 import { personById, subdivisionsOf } from '../lib/seed'
 import { createPar } from '../lib/actions'
+import { ParTabs } from './Pars'
 import {
   ParType, PAR_TYPE_LABELS, ELEVATED_PAR_TYPES, can, Personnel,
 } from '../types'
-import { ArrowLeft, Paperclip, Plus, X, AlertTriangle } from 'lucide-react'
+import { Paperclip, Plus, X, AlertTriangle, Umbrella, ArrowLeftRight, LogOut, TrendingUp, TrendingDown, UserX, FileText } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 
 const TYPE_BLURB: Record<ParType, string> = {
   loa: 'Request a leave of absence with defined start and expected return dates.',
@@ -20,20 +22,28 @@ const TYPE_BLURB: Record<ParType, string> = {
   other: 'Any other personnel action not covered by standard categories.',
 }
 
+const TYPE_ICON: Record<ParType, LucideIcon> = {
+  loa: Umbrella,
+  transfer: ArrowLeftRight,
+  resignation: LogOut,
+  promotion: TrendingUp,
+  demotion: TrendingDown,
+  termination: UserX,
+  other: FileText,
+}
+
 function FieldGrid({ children }: { children: React.ReactNode }) {
   return <div className="grid grid-cols-1 md:grid-cols-2 gap-4">{children}</div>
 }
 
 export default function ParNew() {
   const { db, mutate } = useDatabase()
-  const { role, userProfile } = useAuth()
+  const { role, userProfile, personnelId } = useAuth()
   const navigate = useNavigate()
   const [params] = useSearchParams()
-  const presetSubject = params.get('subject') || ''
   const presetType = (params.get('type') as ParType) || 'loa'
 
   const [type, setType] = useState<ParType>(presetType)
-  const [subjectId, setSubjectId] = useState(presetSubject)
   const [fields, setFields] = useState<Record<string, string>>({})
   const [reason, setReason] = useState('')
   const [comments, setComments] = useState('')
@@ -41,11 +51,14 @@ export default function ParNew() {
   const [attName, setAttName] = useState('')
   const [error, setError] = useState('')
 
-  const subject: Personnel | undefined = db ? personById(db, subjectId) : undefined
-  const officers = useMemo(
-    () => (db ? [...db.personnel].sort((a, b) => (a.kind === b.kind ? a.fullName.localeCompare(b.fullName) : a.kind === 'officer' ? -1 : 1)) : []),
-    [db]
-  )
+  // PARs are always for the requester — subject = own linked personnel file.
+  // Falls back to matching the profile display name when personnel_id isn't set.
+  const subject: Personnel | undefined = useMemo(() => {
+    if (!db) return undefined
+    if (personnelId) return personById(db, personnelId)
+    const name = userProfile?.display_name?.trim().toLowerCase()
+    return name ? db.personnel.find((p) => p.fullName.trim().toLowerCase() === name) : undefined
+  }, [db, personnelId, userProfile?.display_name])
   const ranks = useMemo(() => {
     if (!db) return []
     const set = new Set(db.personnel.map((p) => p.rank).filter(Boolean))
@@ -55,7 +68,20 @@ export default function ParNew() {
   }, [db])
 
   const terminationRestricted = type === 'termination' && !can(role, 'par.review')
-  const elevated = ELEVATED_PAR_TYPES.includes(type)
+
+  // Cadets may only request transfer, resignation, or other (phase extensions).
+  const cadetSubject = subject?.kind === 'cadet'
+  const allowedTypes = useMemo(() => {
+    if (!db) return [] as ParType[]
+    const enabled = (Object.keys(PAR_TYPE_LABELS) as ParType[]).filter((t) => db.settings.parTypesEnabled.includes(t))
+    return cadetSubject ? enabled.filter((t) => ['transfer', 'resignation', 'other'].includes(t)) : enabled
+  }, [db, cadetSubject])
+  useEffect(() => {
+    if (cadetSubject && !allowedTypes.includes(type)) {
+      setType(allowedTypes[0] || 'other')
+      setFields({})
+    }
+  }, [cadetSubject, allowedTypes, type])
 
   const set = (k: string, v: string) => setFields((f) => ({ ...f, [k]: v }))
 
@@ -66,7 +92,7 @@ export default function ParNew() {
   }
 
   const valid = () => {
-    if (!subjectId) return 'Select a subject officer.'
+    if (!subject) return 'Your account is not linked to a personnel file — contact an administrator.'
     if (!reason.trim() && !fields.reason?.trim()) return 'A reason is required.'
     switch (type) {
       case 'loa':
@@ -98,7 +124,7 @@ export default function ParNew() {
     mutate((d) => {
       const par = createPar(d, {
         type,
-        subjectId,
+        subjectId: subject?.id || '',
         requesterName: userProfile?.display_name || 'Staff',
         fields: { ...fields, reason: fields.reason || reason },
         reason,
@@ -123,32 +149,49 @@ export default function ParNew() {
 
   return (
     <div className="max-w-3xl">
-      <Link to="/pars" className="btn-ghost btn-sm mb-5 -ml-2"><ArrowLeft size={14} /> PAR register</Link>
+      <ParTabs active="request" />
       <PageHeader
         eyebrow="New Personnel Action Request"
         title="Request a personnel action"
         sub="Complete the structured form below. The request will be logged with a unique reference and routed for review."
       />
 
-      {/* type selector */}
+      {/* type selector — card picker */}
       <div className="eyebrow mb-2">1 · Request category</div>
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mb-2">
-        {(Object.keys(PAR_TYPE_LABELS) as ParType[]).filter((t) => db.settings.parTypesEnabled.includes(t)).map((t) => (
-          <button
-            key={t}
-            onClick={() => { setType(t); setFields({}); setError('') }}
-            className={`text-left rounded-xl border px-3.5 py-3 transition-all ${
-              type === t
-                ? 'border-navy bg-navyDeep text-paper shadow-sm'
-                : 'border-line bg-surface text-inkSoft hover:border-muted'
-            }`}
-          >
-            <div className="text-[12.5px] font-semibold leading-tight">{PAR_TYPE_LABELS[t]}</div>
-            {elevated && type === t && <div className="text-[9.5px] uppercase tracking-micro opacity-70 mt-1">Elevated approval</div>}
-          </button>
-        ))}
+      {cadetSubject && (
+        <p className="text-[12px] text-muted mb-3">Cadet requests are limited to transfer, resignation, and other actions (e.g. training-phase extensions).</p>
+      )}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+        {allowedTypes.map((t) => {
+          const Icon = TYPE_ICON[t]
+          const active = type === t
+          return (
+            <button
+              key={t}
+              onClick={() => { setType(t); setFields({}); setError('') }}
+              className={`text-left rounded-xl border p-4 transition-all ${
+                active
+                  ? 'border-navy bg-navyDeep text-paper shadow-md'
+                  : 'border-line bg-surface text-inkSoft hover:border-muted hover:shadow-sm'
+              }`}
+            >
+              <div className="flex items-start gap-3">
+                <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${active ? 'bg-paper/10 text-paper' : 'bg-ivory text-muted'}`}>
+                  <Icon size={16} />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-[13.5px] font-semibold leading-tight">{PAR_TYPE_LABELS[t]}</div>
+                  {ELEVATED_PAR_TYPES.includes(t) && (
+                    <div className={`text-[9.5px] uppercase tracking-micro mt-1 ${active ? 'text-paper/70' : 'text-amber'}`}>Elevated approval</div>
+                  )}
+                  <div className={`text-[11.5px] leading-snug mt-1.5 ${active ? 'text-paper/75' : 'text-muted'}`}>{TYPE_BLURB[t]}</div>
+                </div>
+              </div>
+            </button>
+          )
+        })}
       </div>
-      <p className="text-[12px] text-muted mb-7">{TYPE_BLURB[type]}</p>
+      <div className="mb-7" />
 
       {terminationRestricted && (
         <div className="mb-6 flex items-start gap-2.5 rounded-xl border border-brick/25 bg-brickSoft/60 px-4 py-3 text-[12.5px] text-brick">
@@ -160,22 +203,23 @@ export default function ParNew() {
       {/* form */}
       <div className="card p-6 space-y-6">
         <div>
-          <div className="eyebrow mb-3">2 · Subject &amp; details</div>
-          <FieldGrid>
-            <Field label="Subject officer *">
-              <select className="input" value={subjectId} onChange={(e) => setSubjectId(e.target.value)}>
-                <option value="">Select personnel…</option>
-                {officers.map((p) => <option key={p.id} value={p.id}>{p.fullName} — #{p.callsign} ({p.rank})</option>)}
-              </select>
-            </Field>
-            <Field label="Current assignment">
-              <input className="input bg-ivory/50" value={subject ? `${subject.rank}${subject.position ? ` · ${subject.position}` : ''}` : '—'} disabled />
-            </Field>
-          </FieldGrid>
-          {subject && (
-            <div className="mt-3 flex flex-wrap gap-2 text-[11.5px]">
-              <StatusChip status={subject.status} />
-              <span className="chip bg-ivory text-muted border border-line">{currentSubs}</span>
+          <div className="eyebrow mb-3">2 · Requesting officer</div>
+          {subject ? (
+            <div className="rounded-xl border border-line bg-ivory/50 px-4 py-3.5">
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <div>
+                  <div className="text-[14px] font-semibold text-ink">{subject.fullName}</div>
+                  <div className="text-[12px] text-muted">#{subject.callsign || '—'} · {subject.rank || 'Unranked'}{subject.position ? ` · ${subject.position}` : ''}</div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <StatusChip status={subject.status} />
+                  <span className="chip bg-surface text-muted border border-line">{currentSubs}</span>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="rounded-xl border border-brick/25 bg-brickSoft/60 px-4 py-3 text-[12.5px] text-brick">
+              Your account is not linked to a personnel file, so a request cannot be filed. Contact an administrator to link your account.
             </div>
           )}
         </div>
@@ -212,7 +256,7 @@ export default function ParNew() {
                   <Field label="Recommending supervisor">
                     <select className="input" value={fields.supervisor || ''} onChange={(e) => set('supervisor', e.target.value)}>
                       <option value="">—</option>
-                      {db.personnel.filter((p) => p.status === 'Active' && p.id !== subjectId).map((p) => <option key={p.id} value={p.fullName}>{p.fullName} (#{p.callsign})</option>)}
+                      {db.personnel.filter((p) => p.status === 'Active' && p.id !== personnelId).map((p) => <option key={p.id} value={p.fullName}>{p.fullName} (#{p.callsign})</option>)}
                     </select>
                   </Field>
                   <Field label="Performance notes"><input className="input" value={fields.performanceNotes || ''} onChange={(e) => set('performanceNotes', e.target.value)} /></Field>

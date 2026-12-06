@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { X, Search, Inbox } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { PersonnelStatus, ParStatus, Severity, DisciplineStatus } from '../types'
@@ -128,7 +129,10 @@ export function Modal({
     return () => window.removeEventListener('keydown', h)
   }, [open, onClose])
 
-  return (
+  // Portal to <body>: ancestors with CSS transforms (e.g. the dossier GSAP
+  // panel) become containing blocks for position:fixed, which would trap the
+  // modal inside the tab content instead of covering the page.
+  return createPortal(
     <AnimatePresence>
       {open && (
         <motion.div
@@ -155,7 +159,8 @@ export function Modal({
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   )
 }
 
@@ -172,7 +177,7 @@ export function Drawer({
   title: string
   children: React.ReactNode
 }) {
-  return (
+  return createPortal(
     <AnimatePresence>
       {open && (
         <motion.div className="fixed inset-0 z-50" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
@@ -194,7 +199,8 @@ export function Drawer({
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   )
 }
 

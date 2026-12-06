@@ -72,6 +72,7 @@
 ## Trooper hours
 
 - `supabase_v2_hours.sql` — `trooper_hours` table (personnel, ISO `week_start` Monday, hours + minutes, note, `logged_by`). RLS: read = `personnel.view`, insert = `personnel.edit`; immutable log (no update/delete). Powers the Dashboard "Top troopers" leaderboard — shared across supervisors, cumulative per ISO week.
+- `supabase_v2_par_access.sql` — `par.submit` granted to `viewer` (all ranks can request PARs); PAR RLS moved to the permission matrix; cadet-subject PARs restricted to transfer/resignation/other.
 
 ## Verified
 

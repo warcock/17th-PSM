@@ -1,11 +1,28 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useDatabase } from '../lib/store'
+import { useAuth } from '../contexts/AuthContext'
+import { usePermissions } from '../lib/permissions'
 import { PageHeader, StatusChip, SearchInput, EmptyState } from '../components/ui'
 import { personById, formatDate } from '../lib/seed'
 import { parCounts } from '../lib/actions'
 import { PAR_TYPE_LABELS, ParStatus, ParType } from '../types'
 import { Plus, FileSignature } from 'lucide-react'
+
+// ─── PAR section tabs — Request (everyone) / Overview (review access) ────────
+
+export function ParTabs({ active }: { active: 'request' | 'overview' }) {
+  const { can } = usePermissions()
+  const canReview = can('par.review')
+  const cls = (on: boolean) =>
+    `rounded-md px-3.5 py-1.5 text-[12px] font-semibold transition-colors ${on ? 'bg-navyDeep text-paper' : 'text-muted hover:text-ink'}`
+  return (
+    <div className="flex rounded-lg border border-line bg-surface p-0.5 w-fit mb-6">
+      <Link to="/pars/new" className={cls(active === 'request')}>Request</Link>
+      {canReview && <Link to="/pars" className={cls(active === 'overview')}>Overview</Link>}
+    </div>
+  )
+}
 
 const TABS: Array<{ id: string; label: string; match: (s: ParStatus) => boolean }> = [
   { id: 'open', label: 'Open', match: (s) => ['submitted', 'under_review', 'info_requested'].includes(s) },
@@ -17,17 +34,32 @@ const TABS: Array<{ id: string; label: string; match: (s: ParStatus) => boolean 
 
 export default function Pars() {
   const { db } = useDatabase()
+  const { userProfile } = useAuth()
+  const { can } = usePermissions()
+  const canReview = can('par.review')
   const [tab, setTab] = useState('open')
   const [query, setQuery] = useState('')
   const [typeFilter, setTypeFilter] = useState('')
 
-  const counts = useMemo(() => (db ? parCounts(db) : null), [db])
+  const counts = useMemo(() => {
+    if (!db) return null
+    if (canReview) return parCounts(db)
+    const mine = db.pars.filter((p) => p.requesterName === userProfile?.display_name)
+    return {
+      pending: mine.filter((p) => ['submitted', 'under_review', 'info_requested'].includes(p.status)).length,
+      awaitingApproval: mine.filter((p) => p.status === 'approved').length,
+      completed: mine.filter((p) => p.status === 'completed').length,
+      total: mine.length,
+    }
+  }, [db, canReview, userProfile?.display_name])
 
   const rows = useMemo(() => {
     if (!db) return []
     const q = query.toLowerCase()
     const t = TABS.find((x) => x.id === tab)!
     return db.pars
+      // Overview is restricted to reviewers — everyone else sees only their own.
+      .filter((p) => canReview || p.requesterName === userProfile?.display_name)
       .filter((p) => t.match(p.status))
       .filter((p) => !typeFilter || p.type === typeFilter)
       .filter((p) => {
@@ -42,16 +74,19 @@ export default function Pars() {
         )
       })
       .sort((a, b) => (b.submittedAt || b.createdAt).localeCompare(a.submittedAt || a.createdAt))
-  }, [db, tab, query, typeFilter])
+  }, [db, tab, query, typeFilter, canReview, userProfile?.display_name])
 
   if (!db || !counts) return null
 
   return (
     <div>
+      <ParTabs active="overview" />
       <PageHeader
         eyebrow="Personnel Action Requests"
-        title="PAR register"
-        sub="Formal requests for personnel actions — leave, transfers, promotions, separations — moving through structured review."
+        title={canReview ? 'PAR register' : 'My requests'}
+        sub={canReview
+          ? 'Formal requests for personnel actions — leave, transfers, promotions, separations — moving through structured review.'
+          : 'Your submitted personnel action requests and their review status.'}
         actions={
           <Link to="/pars/new" className="btn-primary">
             <Plus size={15} /> New request
