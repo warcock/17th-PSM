@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { X, Search, Inbox } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
@@ -39,7 +39,6 @@ const statusStyles: Record<string, string> = {
   Suspended: 'bg-brickSoft text-brick',
   Inactive: 'bg-sand text-muted',
   Cadet: 'bg-accentSoft text-accent',
-  Graduated: 'bg-sageSoft text-sage',
   Resigned: 'bg-sand text-muted',
   Terminated: 'bg-brickSoft text-brick',
   Unknown: 'bg-sand text-muted',
@@ -70,7 +69,6 @@ const statusDot: Record<string, string> = {
   Suspended: 'bg-brick',
   Inactive: 'bg-muted',
   Cadet: 'bg-accent',
-  Graduated: 'bg-sage',
   Resigned: 'bg-muted',
   Terminated: 'bg-brick',
   Unknown: 'bg-muted',
@@ -170,11 +168,13 @@ export function Drawer({
   open,
   onClose,
   title,
+  wide = false,
   children,
 }: {
   open: boolean
   onClose: () => void
   title: string
+  wide?: boolean
   children: React.ReactNode
 }) {
   return createPortal(
@@ -187,7 +187,7 @@ export function Drawer({
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ type: 'spring', stiffness: 320, damping: 34 }}
-            className="absolute right-0 top-0 h-full w-full max-w-md bg-surface shadow-dossier flex flex-col"
+            className={`absolute right-0 top-0 h-full w-full ${wide ? 'max-w-2xl' : 'max-w-md'} bg-surface shadow-dossier flex flex-col`}
           >
             <div className="flex items-center justify-between px-6 py-4 border-b border-lineSoft">
               <h3 className="font-serif text-[18px] font-semibold">{title}</h3>
@@ -245,12 +245,13 @@ export function SearchInput({
   )
 }
 
-// ─── Combo select — type to filter + dropdown picker ─────────────────────────
+// ─── Combo select · type to filter + dropdown picker ─────────────────────────
 
 export interface ComboOption {
   value: string
   label: string
   hint?: string
+  disabled?: boolean
 }
 
 export function ComboSelect({
@@ -271,12 +272,36 @@ export function ComboSelect({
 }) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
+  const wrapRef = useRef<HTMLDivElement>(null)
+  const [pos, setPos] = useState<{ top: number; left: number; width: number; up: boolean } | null>(null)
   const selected = options.find((o) => o.value === value)
 
   const q = query.trim().toLowerCase()
   const matches = q
     ? options.filter((o) => `${o.label} ${o.hint || ''}`.toLowerCase().includes(q)).slice(0, 8)
     : options.slice(0, 8)
+
+  // portal the dropdown to <body> so scrollable parents (modals, drawers)
+  // can't clip it; flip upward when there isn't room below
+  useEffect(() => {
+    if (!open) { setPos(null); return }
+    const update = () => {
+      const r = wrapRef.current?.getBoundingClientRect()
+      if (!r) return
+      const estH = Math.min(matches.length * 38 + 8, 230)
+      const up = r.bottom + estH + 8 > window.innerHeight && r.top - estH - 8 > 0
+      setPos(up
+        ? { top: r.top - estH - 4, left: r.left, width: r.width, up: true }
+        : { top: r.bottom + 4, left: r.left, width: r.width, up: false })
+    }
+    update()
+    window.addEventListener('resize', update)
+    window.addEventListener('scroll', update, true)
+    return () => {
+      window.removeEventListener('resize', update)
+      window.removeEventListener('scroll', update, true)
+    }
+  }, [open, matches.length])
 
   const choose = (v: string) => {
     onChange(v)
@@ -287,7 +312,7 @@ export function ComboSelect({
   const shown = open ? query : selected ? selected.label : value || ''
 
   return (
-    <div className={`relative ${className}`}>
+    <div ref={wrapRef} className={`relative ${className}`}>
       <input
         className="input w-full"
         placeholder={placeholder}
@@ -313,8 +338,11 @@ export function ComboSelect({
           ×
         </button>
       )}
-      {open && (
-        <ul className="absolute z-30 left-0 right-0 top-full mt-1 card !p-1 max-h-56 overflow-y-auto data-lenis-prevent overscroll-contain">
+      {open && pos && createPortal(
+        <ul
+          className="fixed z-[70] card !p-1 max-h-56 overflow-y-auto data-lenis-prevent overscroll-contain"
+          style={{ top: pos.top, left: pos.left, width: pos.width }}
+        >
           {matches.length === 0 && (
             <li className="px-3 py-2 text-[12px] text-muted">
               {allowCustom && query.trim() ? `Press Enter to use “${query.trim()}”` : 'No matches'}
@@ -324,21 +352,23 @@ export function ComboSelect({
             <li key={o.value} data-lenis-prevent>
               <button
                 type="button"
-                className={`w-full text-left px-3 py-2 rounded-md text-[13px] hover:bg-ivory/70 transition-colors ${o.value === value ? 'text-accent font-medium' : 'text-ink'}`}
-                onMouseDown={(e) => { e.preventDefault(); choose(o.value) }}
+                disabled={o.disabled}
+                className={`w-full text-left px-3 py-2 rounded-md text-[13px] transition-colors ${o.disabled ? 'text-muted/50 cursor-not-allowed' : 'hover:bg-ivory/70 ' + (o.value === value ? 'text-accent font-medium' : 'text-ink')}`}
+                onMouseDown={(e) => { e.preventDefault(); if (!o.disabled) choose(o.value) }}
               >
                 {o.label}
                 {o.hint && <span className="text-muted"> · {o.hint}</span>}
               </button>
             </li>
           ))}
-        </ul>
+        </ul>,
+        document.body,
       )}
     </div>
   )
 }
 
-// ─── Custom select — dropdown list only, no textbox ──────────────────────────
+// ─── Custom select · dropdown list only, no textbox ──────────────────────────
 
 export function Select({
   options,
@@ -354,11 +384,33 @@ export function Select({
   className?: string
 }) {
   const [open, setOpen] = useState(false)
+  const wrapRef = useRef<HTMLDivElement>(null)
+  const [pos, setPos] = useState<{ top: number; left: number; width: number; up: boolean } | null>(null)
   const selected = options.find((o) => o.value === value)
   const shown = selected ? selected.label : value || ''
 
+  useEffect(() => {
+    if (!open) { setPos(null); return }
+    const update = () => {
+      const r = wrapRef.current?.getBoundingClientRect()
+      if (!r) return
+      const estH = Math.min(options.length * 38 + 8, 230)
+      const up = r.bottom + estH + 8 > window.innerHeight && r.top - estH - 8 > 0
+      setPos(up
+        ? { top: r.top - estH - 4, left: r.left, width: r.width, up: true }
+        : { top: r.bottom + 4, left: r.left, width: r.width, up: false })
+    }
+    update()
+    window.addEventListener('resize', update)
+    window.addEventListener('scroll', update, true)
+    return () => {
+      window.removeEventListener('resize', update)
+      window.removeEventListener('scroll', update, true)
+    }
+  }, [open, options.length])
+
   return (
-    <div className={`relative ${className}`}>
+    <div ref={wrapRef} className={`relative ${className}`}>
       <button
         type="button"
         className="input w-full flex items-center justify-between gap-2 text-left pr-8"
@@ -378,22 +430,27 @@ export function Select({
           ×
         </button>
       )}
-      {open && (
-        <ul className="absolute z-30 left-0 right-0 top-full mt-1 card !p-1 max-h-56 overflow-y-auto data-lenis-prevent overscroll-contain">
+      {open && pos && createPortal(
+        <ul
+          className="fixed z-[70] card !p-1 max-h-56 overflow-y-auto data-lenis-prevent overscroll-contain"
+          style={{ top: pos.top, left: pos.left, width: pos.width }}
+        >
           {options.length === 0 && <li className="px-3 py-2 text-[12px] text-muted">No options</li>}
           {options.map((o) => (
             <li key={o.value} data-lenis-prevent>
               <button
                 type="button"
-                className={`w-full text-left px-3 py-2 rounded-md text-[13px] hover:bg-ivory/70 transition-colors ${o.value === value ? 'text-accent font-medium' : 'text-ink'}`}
-                onMouseDown={(e) => { e.preventDefault(); onChange(o.value); setOpen(false) }}
+                disabled={o.disabled}
+                className={`w-full text-left px-3 py-2 rounded-md text-[13px] transition-colors ${o.disabled ? 'text-muted/50 cursor-not-allowed' : 'hover:bg-ivory/70 ' + (o.value === value ? 'text-accent font-medium' : 'text-ink')}`}
+                onMouseDown={(e) => { e.preventDefault(); if (!o.disabled) { onChange(o.value); setOpen(false) } }}
               >
                 {o.label}
                 {o.hint && <span className="text-muted"> · {o.hint}</span>}
               </button>
             </li>
           ))}
-        </ul>
+        </ul>,
+        document.body,
       )}
     </div>
   )
@@ -416,7 +473,7 @@ export function DefRow({ label, value }: { label: string; value: React.ReactNode
   return (
     <div className="flex justify-between gap-4 py-1.5 border-b border-lineSoft/60 last:border-0">
       <span className="text-[12px] text-muted">{label}</span>
-      <span className="text-[13px] text-ink font-medium text-right">{value || '—'}</span>
+      <span className="text-[13px] text-ink font-medium text-right">{value || '·'}</span>
     </div>
   )
 }

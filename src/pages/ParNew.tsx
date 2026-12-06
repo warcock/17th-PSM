@@ -5,6 +5,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { PageHeader, Field, StatusChip } from '../components/ui'
 import { personById, subdivisionsOf } from '../lib/seed'
 import { createPar } from '../lib/actions'
+import { isDevelopmentMode, supabase } from '../lib/supabase'
 import { ParTabs } from './Pars'
 import {
   ParType, PAR_TYPE_LABELS, ELEVATED_PAR_TYPES, can, Personnel,
@@ -51,7 +52,7 @@ export default function ParNew() {
   const [attName, setAttName] = useState('')
   const [error, setError] = useState('')
 
-  // PARs are always for the requester — subject = own linked personnel file.
+  // PARs are always for the requester · subject = own linked personnel file.
   // Falls back to matching the profile display name when personnel_id isn't set.
   const subject: Personnel | undefined = useMemo(() => {
     if (!db) return undefined
@@ -87,12 +88,12 @@ export default function ParNew() {
 
   const addAttachment = () => {
     if (!attName.trim()) return
-    setAttachments((a) => [...a, { name: attName.trim(), size: '—', uploadedAt: new Date().toISOString() }])
+    setAttachments((a) => [...a, { name: attName.trim(), size: '·', uploadedAt: new Date().toISOString() }])
     setAttName('')
   }
 
   const valid = () => {
-    if (!subject) return 'Your account is not linked to a personnel file — contact an administrator.'
+    if (!subject) return 'Your account is not linked to a personnel file · contact an administrator.'
     if (!reason.trim() && !fields.reason?.trim()) return 'A reason is required.'
     switch (type) {
       case 'loa':
@@ -116,11 +117,19 @@ export default function ParNew() {
     }
   }
 
-  const submit = (asDraft: boolean) => {
+  const submit = async (asDraft: boolean) => {
     const err = asDraft ? '' : valid()
     if (err) { setError(err); return }
     setError('')
     let parId = ''
+    // refs are issued server-side · the client can't see other users' PARs (RLS)
+    let refOverride: string | null = null
+    if (!isDevelopmentMode && supabase) {
+      try {
+        const { data } = await supabase.rpc('next_par_ref')
+        if (typeof data === 'string' && data) refOverride = data
+      } catch { /* fall back to local numbering */ }
+    }
     mutate((d) => {
       const par = createPar(d, {
         type,
@@ -132,6 +141,7 @@ export default function ParNew() {
         attachments,
         submit: !asDraft,
       })
+      if (refOverride) par.ref = refOverride
       parId = par.id
     }, {
       actor: userProfile?.display_name || 'System',
@@ -145,7 +155,7 @@ export default function ParNew() {
 
   if (!db) return null
 
-  const currentSubs = subject ? subdivisionsOf(db, subject.id).map((s) => s.name).join(', ') || 'None' : '—'
+  const currentSubs = subject ? subdivisionsOf(db, subject.id).map((s) => s.name).join(', ') || 'None' : '·'
 
   return (
     <div className="max-w-3xl">
@@ -156,7 +166,7 @@ export default function ParNew() {
         sub="Complete the structured form below. The request will be logged with a unique reference and routed for review."
       />
 
-      {/* type selector — card picker */}
+      {/* type selector · card picker */}
       <div className="eyebrow mb-2">1 · Request category</div>
       {cadetSubject && (
         <p className="text-[12px] text-muted mb-3">Cadet requests are limited to transfer, resignation, and other actions (e.g. training-phase extensions).</p>
@@ -209,7 +219,7 @@ export default function ParNew() {
               <div className="flex items-center justify-between gap-3 flex-wrap">
                 <div>
                   <div className="text-[14px] font-semibold text-ink">{subject.fullName}</div>
-                  <div className="text-[12px] text-muted">#{subject.callsign || '—'} · {subject.rank || 'Unranked'}{subject.position ? ` · ${subject.position}` : ''}</div>
+                  <div className="text-[12px] text-muted">#{subject.callsign || '·'} · {subject.rank || 'Unranked'}{subject.position ? ` · ${subject.position}` : ''}</div>
                 </div>
                 <div className="flex items-center gap-2">
                   <StatusChip status={subject.status} />
@@ -244,7 +254,7 @@ export default function ParNew() {
               <Field label="Effective date *"><input type="date" className="input" value={fields.effectiveDate || ''} onChange={(e) => set('effectiveDate', e.target.value)} /></Field>
             )}
             {(type === 'promotion' || type === 'demotion') && (<>
-              <Field label="Current rank"><input className="input bg-ivory/50" value={subject?.rank || '—'} disabled /></Field>
+              <Field label="Current rank"><input className="input bg-ivory/50" value={subject?.rank || '·'} disabled /></Field>
               <Field label={type === 'promotion' ? 'Recommended rank *' : 'Proposed rank *'}>
                 <select className="input" value={fields.newRank || ''} onChange={(e) => set('newRank', e.target.value)}>
                   <option value="">Select rank…</option>
@@ -255,7 +265,7 @@ export default function ParNew() {
                 <>
                   <Field label="Recommending supervisor">
                     <select className="input" value={fields.supervisor || ''} onChange={(e) => set('supervisor', e.target.value)}>
-                      <option value="">—</option>
+                      <option value="">·</option>
                       {db.personnel.filter((p) => p.status === 'Active' && p.id !== personnelId).map((p) => <option key={p.id} value={p.fullName}>{p.fullName} (#{p.callsign})</option>)}
                     </select>
                   </Field>

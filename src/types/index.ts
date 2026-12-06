@@ -1,4 +1,4 @@
-// ─── SASP Personnel Management System — domain model ─────────────────────────
+// ─── SASP Personnel Management System · domain model ─────────────────────────
 
 export type PersonnelKind = 'officer' | 'cadet'
 export type PersonnelStatus =
@@ -6,8 +6,6 @@ export type PersonnelStatus =
   | 'LOA'
   | 'Suspended'
   | 'Inactive'
-  | 'Cadet'
-  | 'Graduated'
   | 'Resigned'
   | 'Terminated'
   | 'Unknown'

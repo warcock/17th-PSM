@@ -9,7 +9,7 @@ import { parCounts } from '../lib/actions'
 import { PAR_TYPE_LABELS, ParStatus, ParType } from '../types'
 import { Plus, FileSignature } from 'lucide-react'
 
-// ─── PAR section tabs — Request (everyone) / Overview (review access) ────────
+// ─── PAR section tabs · Request (everyone) / Overview (review access) ────────
 
 export function ParTabs({ active }: { active: 'request' | 'overview' }) {
   const { can } = usePermissions()
@@ -58,7 +58,7 @@ export default function Pars() {
     const q = query.toLowerCase()
     const t = TABS.find((x) => x.id === tab)!
     return db.pars
-      // Overview is restricted to reviewers — everyone else sees only their own.
+      // Overview is restricted to reviewers · everyone else sees only their own.
       .filter((p) => canReview || p.requesterName === userProfile?.display_name)
       .filter((p) => t.match(p.status))
       .filter((p) => !typeFilter || p.type === typeFilter)
@@ -85,7 +85,7 @@ export default function Pars() {
         eyebrow="Personnel Action Requests"
         title={canReview ? 'PAR register' : 'My requests'}
         sub={canReview
-          ? 'Formal requests for personnel actions — leave, transfers, promotions, separations — moving through structured review.'
+          ? 'Formal requests for personnel actions · leave, transfers, promotions, separations · moving through structured review.'
           : 'Your submitted personnel action requests and their review status.'}
         actions={
           <Link to="/pars/new" className="btn-primary">
@@ -98,7 +98,7 @@ export default function Pars() {
       <div className="flex flex-wrap gap-x-8 gap-y-2 mb-6 pb-5 border-b border-lineSoft">
         {[
           ['Awaiting review', counts.pending],
-          ['Approved — pending completion', counts.awaitingApproval],
+          ['Approved · pending completion', counts.awaitingApproval],
           ['Completed', counts.completed],
           ['Total on record', counts.total],
         ].map(([label, val]) => (
@@ -154,7 +154,7 @@ export default function Pars() {
                     <td className="td">
                       {subject ? (
                         <Link to={`/personnel/${subject.id}`} className="link">{subject.fullName} <span className="text-muted font-mono text-[11px]">#{subject.callsign}</span></Link>
-                      ) : '—'}
+                      ) : '·'}
                     </td>
                     <td className="td text-[12.5px]">{par.requesterName}</td>
                     <td className="td text-[12.5px]">{formatDate((par.submittedAt || par.createdAt)?.slice(0, 10))}</td>

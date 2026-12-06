@@ -32,7 +32,7 @@ export function toISODate(input: string | null | undefined): string | null {
 }
 
 export function formatDate(iso: string | null | undefined): string {
-  if (!iso) return '—'
+  if (!iso) return '·'
   const d = new Date(iso + 'T00:00:00')
   if (isNaN(d.getTime())) return iso
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
@@ -82,7 +82,7 @@ interface RawPersonnel {
 
 function mapStatus(raw: string | undefined, kind: 'officer' | 'cadet'): Personnel['status'] {
   const v = (raw || '').toLowerCase()
-  if (kind === 'cadet') return 'Cadet'
+  if (kind === 'cadet') return 'Active'
   if (v === 'loa') return 'LOA'
   if (v === 'inactive' || v === 'former') return 'Inactive'
   if (v === 'suspended') return 'Suspended'
@@ -129,7 +129,7 @@ export function buildSeedDatabase(): Database {
     }
     db.personnel.push(personnel)
 
-    // subdivision memberships (members only — leadership is never inferred)
+    // subdivision memberships (members only · leadership is never inferred)
     for (const subName of memberOf.get(p.id) || []) {
       let sub = db.subdivisions.find((s) => s.name === subName)
       if (!sub) {
@@ -253,7 +253,7 @@ export function buildSeedDatabase(): Database {
     }
   }
 
-  // vacant positions — kept strictly separate from personnel
+  // vacant positions · kept strictly separate from personnel
   for (const v of raw.vacantPositions || []) {
     db.vacantPositions.push({
       id: `vac-${db.vacantPositions.length}`,
@@ -280,9 +280,9 @@ export function buildSeedDatabase(): Database {
     db.documents.push({
       id: `doc-${p.id}`,
       personnelId: p.id,
-      name: `${p.createdFrom || 'Roster'} — ${p.name}`,
+      name: `${p.createdFrom || 'Roster'} · ${p.name}`,
       kind: 'document',
-      size: '—',
+      size: '·',
       notes: 'Imported source record',
       uploadedAt: nowISO(),
     })
@@ -342,7 +342,7 @@ export function trainingFor(db: Database, cadetId: string): TrainingRecord[] {
 }
 
 export function displayName(db: Database, personnelId: string | null | undefined): string {
-  if (!personnelId) return '—'
+  if (!personnelId) return '·'
   const p = personById(db, personnelId)
   return p ? `${p.fullName} (#${p.callsign})` : personnelId
 }

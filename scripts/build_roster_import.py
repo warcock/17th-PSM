@@ -33,16 +33,17 @@ from datetime import datetime
 DOWNLOADS = os.path.expanduser(r"~\Downloads")
 OUT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-MAIN_ROSTER = "17th Street LEO Roster_ - SASP Roster (1).csv"
-CADETS_CSV = "17th Street LEO Roster_ - SASP CADETS (1).csv"
+MAIN_ROSTER = "17th Street LEO Roster_ - SASP Roster.csv"
+CADETS_CSV = "17th Street LEO Roster_ - SASP CADETS.csv"
 UNIT_FILES = {
-    "17th Street LEO Roster_ - MBU.csv": "MBU",
     "17th Street LEO Roster_ -  Fish and Game.csv": "Fish and Game",
     "17th Street LEO Roster_ - IA.csv": "IA",
     "17th Street LEO Roster_ - HR.csv": "HR",
     "17th Street LEO Roster_ - HSIU.csv": "HSIU",
     "17th Street LEO Roster_ - FTO.csv": "FTO",
     "17th Street LEO Roster_ - AIR-1.csv": "AIR-1",
+    "17th Street LEO Roster_ - K-9.csv": "K-9",
+    "17th Street LEO Roster_ - MCD.csv": "MCD",
 }
 
 EMAIL_DOMAIN = "sasp17th.com"
@@ -88,8 +89,6 @@ def date_digits(iso: str) -> str:
     return f"{int(m)}{int(d)}{y}"
 
 def map_status(activity: str, kind: str) -> str:
-    if kind == "cadet":
-        return "Cadet"
     v = (activity or "").strip().lower()
     if v == "loa":
         return "LOA"
@@ -124,10 +123,21 @@ subdivisions = {}    # name -> None (ordered set)
 vacancies = []       # {callsign, rank, subdivision, kind}
 credentials = []     # {name, email, password, personnel_id}
 warnings = []
+_excluded_warned = set()
+
+# People to never import (removed from the unit sheets but still listed).
+EXCLUDE_NAMES = {
+    "alangarner", "conormitchell", "braydenking", "savtaylor", "cuevon",
+}
 
 def add_person(rec):
     key = norm_name(rec["name"])
     if not key:
+        return None
+    if key in EXCLUDE_NAMES:
+        if key not in _excluded_warned:
+            _excluded_warned.add(key)
+            warnings.append(f"Excluded by rule: {rec['name']}")
         return None
     if key in people:
         existing = people[key]
@@ -205,6 +215,9 @@ for row in rows[hdr_i + 1:]:
             })
         continue
 
+    if not callsign:
+        warnings.append(f"Skipped (no callsign): {name} [{rank}]")
+        continue
     rec = base_rec(name, "officer", "SASP Roster")
     rec.update({
         "callsign": callsign, "rank": rank, "position": position,
@@ -247,6 +260,9 @@ for row in rows[hdr_i + 1:]:
             vacancies.append({"callsign": callsign, "rank": rank or "Cadet",
                               "subdivision": "Cadets", "kind": "cadet"})
         continue
+    if not callsign:
+        warnings.append(f"Skipped cadet (no callsign): {name} [{rank}]")
+        continue
     rec = base_rec(name, "cadet", "SASP Cadets")
     rec.update({
         "callsign": callsign, "rank": rank or "Cadet", "position": dept,
@@ -258,6 +274,35 @@ for row in rows[hdr_i + 1:]:
 # ─── 3. Unit rosters ─────────────────────────────────────────────────────────
 # Each unit CSV has a different column layout; we locate the header row by the
 # 'Name' column and pull name / join date / rank / activity where present.
+
+# Unit-sheet "Rank" columns are really role labels (Game Warden, Supervisor,
+# BCSO Officer, AIR-1 LEAD…). Only these count as actual ranks — anything else
+# is moved into the notes as a role tag instead of polluting the rank field.
+KNOWN_RANKS = {
+    "cadet", "trooper", "trooper ii", "senior trooper", "corporal",
+    "sergeant", "lieutenant", "captain", "commander", "chief",
+    "deputy chief", "assistant chief", "detective", "officer",
+}
+
+# Pre-scan: some unit sheets (e.g. MCD) embed badges as "Name (106)".
+# A person listed without a badge in one sheet may have one in another,
+# so collect every name that carries a badge anywhere before merging —
+# otherwise early files would skip people later files identify.
+badge_names = set()
+for fname in UNIT_FILES:
+    path = os.path.join(DOWNLOADS, fname)
+    if not os.path.exists(path):
+        continue
+    rows = read_csv(path)
+    hdr_i, hdr = find_header(rows, "Name")
+    if hdr_i is None:
+        continue
+    name_i = next((i for i, h in enumerate(hdr) if h.strip().lower() == "name"), None)
+    for row in rows[hdr_i + 1:]:
+        raw = cell(row, name_i)
+        m = re.search(r"\(([^()]+)\)\s*$", raw)
+        if m:
+            badge_names.add(norm_name(raw[:m.start()].strip()))
 
 for fname, unit in UNIT_FILES.items():
     path = os.path.join(DOWNLOADS, fname)
@@ -291,12 +336,27 @@ for fname, unit in UNIT_FILES.items():
         activity = cell(row, hmap.get("activity"))
         dept = cell(row, hmap.get("dept"))
         notes = cell(row, hmap.get("notes"))
+        # unit "Rank" columns hold role labels, not ranks — keep only real ranks
+        if rank and rank.strip().lower() not in KNOWN_RANKS:
+            notes = (notes + " | Role: " + rank.strip()).strip(" |") if notes else f"Role: {rank.strip()}"
+            rank = ""
+        # unit sheets embed the badge as "Name (106)" — extract it as callsign
+        callsign = ""
+        m = re.search(r"\(([^()]+)\)\s*$", name)
+        if m:
+            callsign = m.group(1).strip()
+            name = name[:m.start()].strip()
         rec = base_rec(name, "officer", fname)
         rec.update({
-            "rank": rank, "joinDate": join, "activity": activity,
-            "notes": notes, "department": dept, "subdivisions": [unit],
+            "callsign": callsign, "rank": rank, "joinDate": join,
+            "activity": activity, "notes": notes, "department": dept,
+            "subdivisions": [unit],
         })
         existed = norm_name(name) in people
+        has_badge_somewhere = norm_name(name) in badge_names
+        if not existed and not callsign and not has_badge_somewhere:
+            warnings.append(f"Skipped (no callsign): {name} [{unit}]")
+            continue
         p = add_person(rec)
         if p and not existed:
             p["_stub"] = True  # not in main roster -> file only, no login
@@ -341,6 +401,10 @@ def account_role(p):
     if (rank in ("assistant chief", "deputy chief", "commander")
             or "lead command" in pos or "command" in pos or "command" in dept):
         return "command"
+    # NCOs and above supervise — corporals can review PARs, log hours, etc.
+    if rank in ("corporal", "sergeant", "lieutenant", "captain",
+                "game warden", "undersherrif", "undersheriff"):
+        return "supervisor"
     return "viewer"
 
 used_emails = {}
@@ -413,7 +477,7 @@ for p in ordered:
         n += 1
     p["_pid"] = pid
     ALL_PIDS.append(pid)
-    status = "Cadet" if p["kind"] == "cadet" else map_status(p.get("activity"), p["kind"])
+    status = map_status(p.get("activity"), p["kind"])
     position = p.get("position") or p.get("department") or ""
     A(f"insert into public.personnel (id, kind, callsign, full_name, rank, position, join_date, status, supervisor_id, created_at, updated_at) values (")
     A(f"  {sql_str(pid)}, {sql_str(p['kind'])}, {sql_str(p['callsign'])}, {sql_str(p['name'])},")

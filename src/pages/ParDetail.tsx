@@ -49,7 +49,7 @@ export default function ParDetail() {
 
   const act = (action: 'review_started' | 'info_requested' | 'approved' | 'rejected' | 'withdrawn', label: string) => {
     mutate((d) => { parTransition(d, par.id, action, actor, note) },
-      { actor, action: `par.${action}`, entity: 'pars', entityId: par.id, summary: `${label} — ${par.ref}` })
+      { actor, action: `par.${action}`, entity: 'pars', entityId: par.id, summary: `${label} · ${par.ref}` })
     setActionModal(null); setNote(''); setToast(`${label} recorded on ${par.ref}.`)
     setTimeout(() => setToast(''), 3500)
   }
@@ -130,7 +130,7 @@ export default function ParDetail() {
             </div>
             <h1 className="font-serif text-[26px] font-semibold tracking-tight">{PAR_TYPE_LABELS[par.type]}</h1>
             <div className="text-[12.5px] text-muted mt-1.5">
-              Subject: {subject ? <Link to={`/personnel/${subject.id}`} className="link">{subject.fullName} (#{subject.callsign})</Link> : '—'}
+              Subject: {subject ? <Link to={`/personnel/${subject.id}`} className="link">{subject.fullName} (#{subject.callsign})</Link> : '·'}
               {' · '}Requester: {par.requesterName}
             </div>
           </div>
@@ -197,7 +197,7 @@ export default function ParDetail() {
               <section className="rounded-xl border border-lineSoft bg-ivory/40 px-5 py-4">
                 <div className="eyebrow mb-1.5">Decision note</div>
                 <p className="text-[13px] text-inkSoft">{par.decisionNote}</p>
-                <div className="text-[11px] text-muted mt-1.5">— {par.decidedBy}, {formatDate(par.decidedAt?.slice(0, 10))}</div>
+                <div className="text-[11px] text-muted mt-1.5">· {par.decidedBy}, {formatDate(par.decidedAt?.slice(0, 10))}</div>
               </section>
             )}
           </div>
@@ -260,7 +260,7 @@ export default function ParDetail() {
                 {selfApprovalBlocked && canReview && (
                   <div className="flex items-start gap-2 text-[11.5px] text-amber bg-amberSoft/60 border border-amber/20 rounded-lg px-3 py-2.5">
                     <AlertTriangle size={13} className="shrink-0 mt-0.5" />
-                    You submitted this request — independent approval is required for elevated actions.
+                    You submitted this request · independent approval is required for elevated actions.
                   </div>
                 )}
                 {!canReview && !isDraft && !canComplete && par.status !== 'rejected' && par.status !== 'withdrawn' && (

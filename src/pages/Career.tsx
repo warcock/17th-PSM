@@ -43,7 +43,7 @@ export default function Career() {
       <PageHeader
         eyebrow="Organization"
         title="Career & activity register"
-        sub="Every recorded personnel action across the department — appointments, promotions, transfers, separations."
+        sub="Every recorded personnel action across the department · appointments, promotions, transfers, separations."
       />
 
       <div className="flex flex-wrap items-center gap-3 mb-6">
@@ -82,7 +82,7 @@ export default function Career() {
                       <div className="text-[12.5px] text-muted mt-0.5">
                         {p ? <Link to={`/personnel/${p.id}`} className="link">{p.fullName}</Link> : 'Unknown personnel'}
                         {p && <span className="font-mono text-[11px]"> #{p.callsign}</span>}
-                        {e.description ? ` — ${e.description}` : ''}
+                        {e.description ? ` · ${e.description}` : ''}
                       </div>
                       <div className="text-[11px] font-mono text-muted/70 mt-0.5">{formatDate(e.date)}</div>
                     </div>

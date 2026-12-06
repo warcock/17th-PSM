@@ -73,8 +73,8 @@ export default function Settings() {
             <div className="font-semibold text-ink text-[14px]">Data source</div>
             <div className="text-[12px] text-muted">
               {isDevelopmentMode
-                ? 'Demo mode — data persists in this browser\'s local storage.'
-                : 'Supabase PostgreSQL — live database connection.'}
+                ? 'Demo mode · data persists in this browser\'s local storage.'
+                : 'Supabase PostgreSQL · live database connection.'}
             </div>
           </div>
         </div>
@@ -142,7 +142,7 @@ export default function Settings() {
           </table>
         </div>
         <div className="mt-4 flex items-center gap-2 text-[11.5px] text-muted">
-          <FileJson size={13} /> Your role: <b className="text-inkSoft">{ROLE_LABELS[role]}</b> — enforced server-side via Supabase RLS in production.
+          <FileJson size={13} /> Your role: <b className="text-inkSoft">{ROLE_LABELS[role]}</b> · enforced server-side via Supabase RLS in production.
         </div>
       </section>
 

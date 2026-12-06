@@ -247,7 +247,7 @@ export async function fetchMyPermissions(): Promise<Set<string> | null> {
   return new Set((data || []) as string[])
 }
 
-/** Fallback evaluation used when the RPC is missing — needs rules + identity. */
+/** Fallback evaluation used when the RPC is missing · needs rules + identity. */
 export async function fetchFallbackPermissions(
   role: string,
   userId: string | null,

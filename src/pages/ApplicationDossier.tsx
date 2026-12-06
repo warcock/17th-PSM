@@ -95,7 +95,7 @@ export default function ApplicationDossier() {
       created_at: now.toISOString(),
     })
     setDecisionModal(null)
-    flash(`Application denied — ${RESTRICTION_DAYS}-day reapplication restriction recorded.`)
+    flash(`Application denied · ${RESTRICTION_DAYS}-day reapplication restriction recorded.`)
   }
 
   const accept = async () => {
@@ -107,7 +107,7 @@ export default function ApplicationDossier() {
     mutate((d) => {
       d.personnel.push({
         id: cadetId, kind: 'cadet', callsign: '', fullName: app.applicant_name,
-        rank: 'Cadet', position: 'Cadet', joinDate: today, status: 'Cadet',
+        rank: 'Cadet', position: 'Cadet', joinDate: today, status: 'Active',
         discord: app.discord_username ? `@${app.discord_username}` : '',
         email: '', phone: '', supervisorId: null,
         notes: `Converted from application ${app.id.slice(0, 8)}.`,
@@ -124,7 +124,7 @@ export default function ApplicationDossier() {
     }, { actor: name, action: 'application.accept', entity: 'applications', entityId: app.id, summary: `Converted ${app.applicant_name} to cadet ${cadetId}` })
     await apps.update(app.id, {
       status: 'accepted', cadet_id: cadetId, decided_by: name,
-      decided_at: new Date().toISOString(), final_decision: 'Accepted — converted to cadet',
+      decided_at: new Date().toISOString(), final_decision: 'Accepted · converted to cadet',
       updated_at: new Date().toISOString(),
     })
     setDecisionModal(null)
@@ -173,8 +173,8 @@ export default function ApplicationDossier() {
             </Field>
             <Field label="Interviewer">
               <select className="input w-52" value={app.assigned_interviewer} onChange={(e) => void assignInterviewer(e.target.value)}>
-                <option value="">— Unassigned —</option>
-                {officers.map((o) => <option key={o.id} value={o.id}>{o.fullName} (#{o.callsign || '—'})</option>)}
+                <option value="">· Unassigned ·</option>
+                {officers.map((o) => <option key={o.id} value={o.id}>{o.fullName} (#{o.callsign || '·'})</option>)}
               </select>
             </Field>
             <div className="ml-auto flex gap-2">
@@ -195,7 +195,7 @@ export default function ApplicationDossier() {
         {app.status === 'denied' && appRestriction && (
           <div className="mt-4 rounded-lg bg-amberSoft/60 border border-amber/20 px-4 py-3 text-[12.5px] text-amber flex items-center gap-2">
             <Clock size={14} />
-            Denied {formatDate(appRestriction.denied_on)} — reapplication {restrictionStatus(appRestriction) === 'Active Restriction' ? `eligible ${formatDate(appRestriction.eligible_on)}` : 'eligible now'}.
+            Denied {formatDate(appRestriction.denied_on)} · reapplication {restrictionStatus(appRestriction) === 'Active Restriction' ? `eligible ${formatDate(appRestriction.eligible_on)}` : 'eligible now'}.
           </div>
         )}
       </div>
@@ -234,9 +234,9 @@ export default function ApplicationDossier() {
           </section>
           <section className="card p-6">
             <div className="eyebrow mb-4">Details</div>
-            <DefRow label="Interviewer" value={interviewer ? `${interviewer.fullName} (#${interviewer.callsign || '—'})` : app.assigned_interviewer || '—'} />
+            <DefRow label="Interviewer" value={interviewer ? `${interviewer.fullName} (#${interviewer.callsign || '·'})` : app.assigned_interviewer || '·'} />
             <DefRow label="Applied" value={formatDate(app.applied_at?.slice(0, 10))} />
-            <DefRow label="Decision" value={app.final_decision || '—'} />
+            <DefRow label="Decision" value={app.final_decision || '·'} />
             {app.decided_by && <DefRow label="Decided by" value={`${app.decided_by} · ${app.decided_at ? formatDate(app.decided_at.slice(0, 10)) : ''}`} />}
           </section>
         </div>
@@ -387,7 +387,7 @@ function InterviewModal({ open, initial, defaultInterviewer, actor, onClose, onS
         </div>
         <Field label="Result">
           <select className="input" value={f.result} onChange={(e) => setF({ ...f, result: e.target.value })}>
-            <option value="">— Pending —</option>
+            <option value="">· Pending ·</option>
             <option value="Passed">Passed</option>
             <option value="Failed">Failed</option>
             <option value="No Show">No Show</option>

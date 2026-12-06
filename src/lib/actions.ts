@@ -30,7 +30,7 @@ export function createPersonnel(db: Database, p: Partial<Personnel>): Personnel 
     rank: p.rank || '',
     position: p.position || '',
     joinDate: p.joinDate || null,
-    status: p.status || (p.kind === 'cadet' ? 'Cadet' : 'Active'),
+    status: p.status || 'Active',
     discord: p.discord || '',
     email: p.email || '',
     phone: p.phone || '',
@@ -147,7 +147,7 @@ export function appointLeader(db: Database, subId: string, personnelId: string, 
     if (l.title === title && !l.endedOn) l.endedOn = todayISO()
   }
   s.leadership.push({ personnelId, title, startedOn: todayISO(), endedOn: null })
-  addCareerEvent(db, personnelId, 'leadership_appointment', todayISO(), `${title} — ${s.name}`, `Appointed ${title} of ${s.name}.`)
+  addCareerEvent(db, personnelId, 'leadership_appointment', todayISO(), `${title} · ${s.name}`, `Appointed ${title} of ${s.name}.`)
 }
 
 export function removeLeader(db: Database, subId: string, personnelId: string, title: string) {
@@ -180,7 +180,7 @@ export function addDisciplinaryRecord(db: Database, d: Partial<DisciplinaryRecor
 
 // ─── Documents ───────────────────────────────────────────────────────────────
 
-export function addDocument(db: Database, personnelId: string, name: string, kind: PersonnelDocument['kind'], size = '—', notes = ''): PersonnelDocument {
+export function addDocument(db: Database, personnelId: string, name: string, kind: PersonnelDocument['kind'], size = '·', notes = ''): PersonnelDocument {
   const doc: PersonnelDocument = {
     id: uid('doc'),
     personnelId,
@@ -238,7 +238,16 @@ export function nextParRef(db: Database): string {
     db.seq.parYear = year
     db.seq.par = 0
   }
-  db.seq.par += 1
+  // never go below the highest existing ref · the persisted counter can drift
+  const prefix = `PAR-${year}-`
+  let maxRef = 0
+  for (const p of db.pars) {
+    if (p.ref?.startsWith(prefix)) {
+      const n = parseInt(p.ref.slice(prefix.length), 10)
+      if (!isNaN(n) && n > maxRef) maxRef = n
+    }
+  }
+  db.seq.par = Math.max(db.seq.par, maxRef) + 1
   return `PAR-${year}-${String(db.seq.par).padStart(4, '0')}`
 }
 
@@ -312,7 +321,7 @@ export function parTransition(
 }
 
 /**
- * Complete an approved PAR — applies the personnel change and records career events.
+ * Complete an approved PAR · applies the personnel change and records career events.
  * Returns a human-readable summary of what changed.
  */
 export function completePar(db: Database, parId: string, actor: string): { ok: boolean; message: string } {
@@ -373,7 +382,7 @@ export function completePar(db: Database, parId: string, actor: string): { ok: b
       }
       addCareerEvent(db, p.id, 'resignation', f.effectiveDate || now, 'Resignation', par.reason, actor,
         { authority: f.authority || '', parId: par.id })
-      summary = `Archived ${p.fullName} (resignation) — record preserved.`
+      summary = `Archived ${p.fullName} (resignation) · record preserved.`
       break
     }
     case 'promotion': {
@@ -383,7 +392,7 @@ export function completePar(db: Database, parId: string, actor: string): { ok: b
         p.rank = newRank
         p.updatedAt = nowISO()
       }
-      summary = newRank ? `Promoted ${p.fullName} to ${newRank}.` : `Promotion PAR for ${p.fullName} completed (rank unchanged — no target rank provided).`
+      summary = newRank ? `Promoted ${p.fullName} to ${newRank}.` : `Promotion PAR for ${p.fullName} completed (rank unchanged · no target rank provided).`
       break
     }
     case 'demotion': {
@@ -408,7 +417,7 @@ export function completePar(db: Database, parId: string, actor: string): { ok: b
       }
       addCareerEvent(db, p.id, 'termination', now, 'Termination', par.reason, actor,
         { authority: f.authority || '', parId: par.id })
-      summary = `Terminated ${p.fullName} — record moved to the resigned archive.`
+      summary = `Terminated ${p.fullName} · record moved to the resigned archive.`
       break
     }
     default: {

@@ -153,7 +153,7 @@ alter table public.fto_checklist_items enable row level security;
 drop policy if exists "read fto reports" on public.fto_reports;
 create policy "read fto reports" on public.fto_reports
   for select to authenticated using (public.has_permission('fto.reports.view'));
-drop policy if exists "manage fto reports" on public.fto_reports;
+drop policy if exists "manage fto_reports" on public.fto_reports;
 create policy "manage fto_reports" on public.fto_reports
   for all to authenticated
   using (public.has_permission('fto.reports.manage'))

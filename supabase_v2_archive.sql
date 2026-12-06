@@ -9,7 +9,7 @@
 alter table public.personnel drop constraint if exists personnel_status_check;
 alter table public.personnel
   add constraint personnel_status_check
-  check (status in ('Active','LOA','Suspended','Inactive','Cadet','Graduated',
+  check (status in ('Active','LOA','Suspended','Inactive',
                     'Resigned','Terminated','Unknown'));
 
 -- ─── Separation events ───────────────────────────────────────────────────────

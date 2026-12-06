@@ -25,7 +25,7 @@ export default function Trainees() {
   }, [])
 
   const personName = (pid: string) => db?.personnel.find((x) => x.id === pid)?.fullName || pid
-  const ftoName = (fid: string | null) => fid ? db?.personnel.find((x) => x.id === fid)?.fullName || fid : '—'
+  const ftoName = (fid: string | null) => fid ? db?.personnel.find((x) => x.id === fid)?.fullName || fid : '·'
 
   const rows = useMemo(() => {
     let list = queue.rows
@@ -59,7 +59,7 @@ export default function Trainees() {
       <PageHeader
         eyebrow="Recruitment"
         title="Trainee List"
-        sub="Personnel waiting for field training — live waiting times and timezone-aware scheduling."
+        sub="Personnel waiting for field training · live waiting times and timezone-aware scheduling."
         actions={canManage ? <button className="btn-primary" onClick={() => setAddOpen(true)}><Plus size={14} /> Add trainee</button> : undefined}
       />
 
@@ -106,13 +106,13 @@ export default function Trainees() {
                   </td>
                   <td className="px-4 py-3.5"><StatusChip status={TRAINEE_STATUS_LABELS[t.status]} /></td>
                   <td className="px-4 py-3.5 text-[12.5px] text-inkSoft">
-                    {t.status === 'waiting' ? `Waiting ${waitingDuration(t.added_at, now)}` : t.completed_at ? `Done ${formatDate(t.completed_at.slice(0, 10))}` : '—'}
+                    {t.status === 'waiting' ? `Waiting ${waitingDuration(t.added_at, now)}` : t.completed_at ? `Done ${formatDate(t.completed_at.slice(0, 10))}` : '·'}
                   </td>
-                  <td className="px-4 py-3.5 text-[12.5px] text-inkSoft">{t.timezone || '—'}</td>
+                  <td className="px-4 py-3.5 text-[12.5px] text-inkSoft">{t.timezone || '·'}</td>
                   <td className="px-4 py-3.5 text-[12.5px] text-inkSoft">
                     {t.timezone ? (
                       <span>{timezoneLocalTime(t.timezone, now)} <span className="text-[10.5px] text-muted">{utcOffsetLabel(t.timezone, now)}</span></span>
-                    ) : '—'}
+                    ) : '·'}
                   </td>
                   <td className="px-4 py-3.5">
                     {canManage ? (
@@ -121,7 +121,7 @@ export default function Trainees() {
                         value={t.assigned_fto_id || ''}
                         onChange={(e) => queue.update(t.id, { assigned_fto_id: e.target.value || null, updated_at: new Date().toISOString() })}
                       >
-                        <option value="">— Unassigned —</option>
+                        <option value="">· Unassigned ·</option>
                         {db?.personnel.filter((x) => x.kind === 'officer' && x.status === 'Active').map((o) => (
                           <option key={o.id} value={o.id}>{o.fullName}</option>
                         ))}
@@ -130,7 +130,7 @@ export default function Trainees() {
                       <span className="text-[12.5px] text-inkSoft">{ftoName(t.assigned_fto_id)}</span>
                     )}
                   </td>
-                  <td className="px-4 py-3.5 text-[12px] text-muted max-w-[160px] truncate">{t.availability || '—'}</td>
+                  <td className="px-4 py-3.5 text-[12px] text-muted max-w-[160px] truncate">{t.availability || '·'}</td>
                   {canManage && (
                     <td className="px-4 py-3.5">
                       <div className="flex justify-end gap-1">

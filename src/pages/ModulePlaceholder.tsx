@@ -26,7 +26,7 @@ export default function ModulePlaceholder({
             <Construction size={18} />
           </div>
           <div>
-            <div className="font-semibold text-ink text-[14px] mb-1">Section reserved — not yet operational</div>
+            <div className="font-semibold text-ink text-[14px] mb-1">Section reserved · not yet operational</div>
             <p className="text-[13px] text-muted leading-relaxed mb-4">
               This area is part of the SASP personnel lifecycle platform. The database schema,
               navigation entry, and permission gates are in place; the working interface will be

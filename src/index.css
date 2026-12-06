@@ -142,7 +142,7 @@
 }
 
 @layer utilities {
-  /* paper grain — extremely subtle */
+  /* paper grain · extremely subtle */
   .grain {
     background-image: radial-gradient(rgba(32, 36, 44, 0.03) 1px, transparent 1px);
     background-size: 22px 22px;
@@ -173,7 +173,7 @@
     position: relative;
   }
 
-  /* second sheet peeking out behind — gives the folder physical depth */
+  /* second sheet peeking out behind · gives the folder physical depth */
   .mf-back {
     position: absolute;
     left: 6px;
@@ -240,7 +240,7 @@
     color: #a99e83;
   }
 
-  /* folder body — manila card with ruled lines, grain, reinforced edges */
+  /* folder body · manila card with ruled lines, grain, reinforced edges */
   .mf-body {
     position: relative;
     margin-top: -3px;
@@ -364,7 +364,7 @@
     color: rgba(200, 190, 160, 0.5);
   }
 
-  /* vacant billet — empty outlined folder */
+  /* vacant billet · empty outlined folder */
   .mf-tab.is-vacant {
     background: transparent;
     border: 1.5px dashed #b3a077;

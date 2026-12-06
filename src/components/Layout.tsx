@@ -87,7 +87,7 @@ export default function Layout() {
   const pendingPars = db?.pars.filter((p) => ['submitted', 'under_review', 'info_requested'].includes(p.status)).length ?? 0
   const myRank = personnelId ? db?.personnel.find((p) => p.id === personnelId)?.rank : null
 
-  // Theme state — class is applied to <html>; persisted in localStorage.
+  // Theme state · class is applied to <html>; persisted in localStorage.
   const [dark, setDark] = useState(isDark)
   const flipTheme = () => {
     const next = !dark
@@ -117,7 +117,7 @@ export default function Layout() {
     [can]
   )
 
-  // Collapsible groups — open by default; the group containing the active
+  // Collapsible groups · open by default; the group containing the active
   // route is forced open on navigation.
   const [closed, setClosed] = useState<Record<string, boolean>>({})
   useEffect(() => {
@@ -156,7 +156,7 @@ export default function Layout() {
           </div>
         </div>
 
-        {/* Nav — data-lenis-prevent keeps Lenis from hijacking wheel events
+        {/* Nav · data-lenis-prevent keeps Lenis from hijacking wheel events
             inside this nested scroller */}
         <nav data-lenis-prevent className="flex-1 overflow-y-auto px-3 pb-4 overscroll-contain">
           {visibleGroups.map((group) => {
@@ -243,7 +243,7 @@ export default function Layout() {
               </button>
               {isDevelopment && (
                 <span className="chip bg-amberSoft text-amber border border-amber/20">
-                  DEMO MODE — local data
+                  DEMO MODE · local data
                 </span>
               )}
               {myRank && (

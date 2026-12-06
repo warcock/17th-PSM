@@ -39,7 +39,7 @@ export default function Applications() {
       <PageHeader
         eyebrow="Recruitment"
         title="Applications"
-        sub="Applicant dossiers for SASP recruitment — review, interview, and conversion pipeline."
+        sub="Applicant dossiers for SASP recruitment · review, interview, and conversion pipeline."
         actions={canCreate ? <button className="btn-primary" onClick={() => setNewOpen(true)}><Plus size={14} /> New application</button> : undefined}
       />
 

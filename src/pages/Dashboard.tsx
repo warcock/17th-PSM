@@ -7,10 +7,10 @@ import { formatDate, personById } from '../lib/seed'
 import { parCounts } from '../lib/actions'
 import { PAR_TYPE_LABELS, can } from '../types'
 import { useModuleTable } from '../lib/moduleDb'
-import type { TrooperHoursRow } from '../types/records'
+import type { TrooperHoursRow, LoaHistoryRow } from '../types/records'
 import { ArrowUpRight, ArrowRight } from 'lucide-react'
 
-// ─── Trooper weekly hours — logged by supervisors+, stored in Supabase ───────
+// ─── Trooper weekly hours · logged by supervisors+, stored in Supabase ───────
 
 function currentWeekKey() {
   const d = new Date()
@@ -34,7 +34,7 @@ function fmtDay(iso: string) {
   return isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 }
 
-// ─── Searchable officer picker — type to filter, click or Enter to select ────
+// ─── Searchable officer picker · type to filter, click or Enter to select ────
 
 interface OfficerOption {
   id: string
@@ -60,8 +60,8 @@ function OfficerPicker({
   const matches = q
     ? officers.filter((o) =>
         `${o.fullName} ${o.rank} ${o.callsign}`.toLowerCase().includes(q),
-      ).slice(0, 8)
-    : officers.slice(0, 8)
+      )
+    : officers
 
   const choose = (id: string) => {
     onChange(id)
@@ -125,19 +125,31 @@ export default function Dashboard() {
     return { officers, cadets, active, loa, suspended, pars, vacant, total: db.personnel.length }
   }, [db])
 
-  // officers on LOA with their expected return date from the completed LOA PAR
+  // officers on leave — synced from LOA history rows (filed manually or via
+  // approved PARs) with PAR fields as fallback for older records
+  const loaRows = useModuleTable<LoaHistoryRow>('personnel_loa_history')
   const leaveData = useMemo(() => {
     if (!db) return []
     return db.personnel
-      .filter((p) => p.kind === 'officer' && p.status === 'LOA')
+      .filter((p) => p.kind === 'officer')
       .map((p) => {
+        const loa = loaRows.rows
+          .filter((l) => l.personnel_id === p.id && (l.status === 'active' || l.status === 'approved') && !l.actual_return)
+          .sort((a, b) => (b.request_date || '').localeCompare(a.request_date || ''))[0]
         const par = db.pars
           .filter((x) => x.type === 'loa' && x.subjectId === p.id && (x.status === 'completed' || x.status === 'approved'))
           .sort((a, b) => (b.completedAt || b.decidedAt || '').localeCompare(a.completedAt || a.decidedAt || ''))[0]
-        return { p, since: par?.fields.startDate || '', until: par?.fields.returnDate || '' }
+        const onLeave = p.status === 'LOA' || !!loa
+        if (!onLeave) return null
+        return {
+          p,
+          since: loa?.start_date || par?.fields.startDate || '',
+          until: loa?.expected_return || par?.fields.returnDate || '',
+        }
       })
+      .filter((x): x is { p: NonNullable<typeof db.personnel[0]>; since: string; until: string } => x !== null)
       .sort((a, b) => a.p.fullName.localeCompare(b.p.fullName))
-  }, [db])
+  }, [db, loaRows.rows])
 
   const recentEvents = useMemo(() => {
     if (!db) return []
@@ -162,7 +174,9 @@ export default function Dashboard() {
 
   const eligibleTroopers = useMemo(() => {
     if (!db) return []
-    return db.personnel.filter((p) => p.kind === 'officer' && p.status === 'Active')
+    // everyone except separated personnel can accrue hours (LOA, suspended, etc.)
+    return db.personnel.filter((p) =>
+      p.kind === 'officer' && p.status !== 'Resigned' && p.status !== 'Terminated')
   }, [db])
 
   const topTroopers = useMemo(() => {
@@ -198,7 +212,7 @@ export default function Dashboard() {
       })
       setActForm({ personnelId: '', hours: '', minutes: '', note: '' })
     } catch {
-      // RLS denial or network error — leave the form as-is
+      // RLS denial or network error · leave the form as-is
     }
   }
 
@@ -216,7 +230,7 @@ export default function Dashboard() {
   const headline: Array<{ label: string; value: number | string; sub?: string; tone?: string; to?: string }> = [
     { label: 'Sworn personnel', value: stats.active.length, sub: `of ${stats.officers.length} commissioned`, to: '/personnel' },
     { label: 'In training', value: stats.cadets.length, sub: 'active cadets', to: '/cadets' },
-    { label: 'On leave', value: stats.loa.length, sub: 'LOA — absent', to: '/personnel' },
+    { label: 'On leave', value: stats.loa.length, sub: 'LOA · absent', to: '/personnel' },
     { label: 'Suspended', value: stats.suspended.length, sub: 'awaiting review', to: '/discipline' },
     { label: 'Open requests', value: stats.pars.pending, sub: `${stats.pars.awaitingApproval} awaiting completion`, to: '/pars' },
     { label: 'Vacant billets', value: stats.vacant.length, sub: 'unfilled roster slots', to: '/personnel' },
@@ -228,7 +242,7 @@ export default function Dashboard() {
         eyebrow={today}
         title={`Welcome back, ${userProfile?.display_name?.split(' ')[0] || 'Commander'}.`}
         titleClassName="font-sans"
-        sub="Command overview of SASP personnel administration — records, requests, and organizational readiness."
+        sub="Command overview of SASP personnel administration · records, requests, and organizational readiness."
         actions={
           <Link to="/pars/new" className="btn-primary">
             New action request <ArrowUpRight size={15} />
@@ -236,7 +250,7 @@ export default function Dashboard() {
         }
       />
 
-      {/* ── Ledger strip — editorial stats, not cards ── */}
+      {/* ── Ledger strip · editorial stats, not cards ── */}
       <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 border-y border-lineSoft divide-x divide-lineSoft/70">
         {headline.map((h) => (
           <Link
@@ -255,7 +269,7 @@ export default function Dashboard() {
 
       {/* ── Main grid ── */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-8 mt-8">
-        {/* Left — activity + requests */}
+        {/* Left · activity + requests */}
         <div className="xl:col-span-7 space-y-8">
           {/* Recent personnel activity */}
           <section>
@@ -279,7 +293,7 @@ export default function Dashboard() {
                       <div className="text-[13.5px] font-medium text-ink truncate">{e.title}</div>
                       <div className="text-[12px] text-muted truncate">
                         {p ? `${p.fullName} · #${p.callsign}` : 'Unknown personnel'}
-                        {e.description ? ` — ${e.description}` : ''}
+                        {e.description ? ` · ${e.description}` : ''}
                       </div>
                     </div>
                     <StatusChip status={e.type.replace(/_/g, ' ')} />
@@ -317,7 +331,7 @@ export default function Dashboard() {
           </section>
         </div>
 
-        {/* Right — leave, hours, discipline */}
+        {/* Right · leave, hours, discipline */}
         <div className="xl:col-span-5 space-y-8">
           {/* Officers on leave */}
           <section>
@@ -352,7 +366,7 @@ export default function Dashboard() {
                 Week of {formatDate(currentWeekKey())}
               </span>
             }>
-              Top troopers — hours this week
+              Top troopers · hours this week
             </SectionLabel>
             <ol className="divide-y divide-lineSoft/60">
               {topTroopers.map(({ p, minutes, last }, i) => (
@@ -379,7 +393,7 @@ export default function Dashboard() {
 
             {canLog && (
               <div className="mt-4 pt-4 border-t border-lineSoft/70 space-y-2.5">
-                <div className="eyebrow">Log hours — Sgt and above</div>
+                <div className="eyebrow">Log hours · Sgt and above</div>
                 <div className="flex gap-2">
                   <OfficerPicker
                     officers={eligibleTroopers}
@@ -408,7 +422,7 @@ export default function Dashboard() {
                 </div>
                 <input
                   className="input"
-                  placeholder="Note (optional) — e.g. Patrol shift, warrant service, training…"
+                  placeholder="Note (optional) · e.g. Patrol shift, warrant service, training…"
                   value={actForm.note}
                   onChange={(e) => setActForm({ ...actForm, note: e.target.value })}
                 />

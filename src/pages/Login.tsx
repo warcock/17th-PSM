@@ -40,7 +40,7 @@ export default function Login() {
       >
         {dark ? <Sun size={17} /> : <Moon size={17} />}
       </button>
-      {/* left — brand panel */}
+      {/* left · brand panel */}
       <div className="hidden lg:flex w-[46%] bg-navyDeep text-paper flex-col justify-between p-12 relative overflow-hidden">
         <div className="absolute inset-0 opacity-[0.06]" style={{ backgroundImage: 'radial-gradient(circle at 1px 1px, #f5f1e8 1px, transparent 0)', backgroundSize: '26px 26px' }} />
         <div className="relative">
@@ -59,7 +59,7 @@ export default function Login() {
             The department's memory, <span className="italic text-paper/80">kept in order.</span>
           </h1>
           <p className="text-paper/60 text-[14px] mt-5 max-w-sm leading-relaxed">
-            Personnel files, action requests, and organizational records for the San Andreas State Police — designed as a modern institutional archive.
+            Personnel files, action requests, and organizational records for the San Andreas State Police · designed as a modern institutional archive.
           </p>
         </div>
         <div className="relative flex gap-6 text-[11px] uppercase tracking-micro text-paper/50">
@@ -69,7 +69,7 @@ export default function Login() {
         </div>
       </div>
 
-      {/* right — form */}
+      {/* right · form */}
       <div className="flex-1 flex items-center justify-center p-8">
         <div className="w-full max-w-sm">
           <div className="lg:hidden flex items-center gap-3 mb-8">
@@ -100,7 +100,7 @@ export default function Login() {
             <div className="mt-6 rounded-xl border border-amber/25 bg-amberSoft/50 px-4 py-3.5">
               <div className="text-[11px] font-semibold uppercase tracking-micro text-amber mb-1">Demo mode</div>
               <p className="text-[12px] text-amber/90 leading-relaxed mb-2.5">
-                No Supabase credentials configured. You can enter with any credentials — the demo workspace loads with seeded roster data stored locally in this browser.
+                No Supabase credentials configured. You can enter with any credentials · the demo workspace loads with seeded roster data stored locally in this browser.
               </p>
               <button
                 onClick={async () => { await signIn('demo@sasp.local', 'demo'); navigate('/') }}

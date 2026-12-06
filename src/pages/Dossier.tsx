@@ -22,7 +22,7 @@ import { supabase, isDevelopmentMode } from '../lib/supabase'
 import {
   CertificationsSection, PerformanceSection, LoaSection, HrNotesSection, AccessGrantsPanel,
 } from '../components/dossierSections'
-import { StatusChip, Field, Modal, Drawer, EmptyState, DefRow, Select, ComboOption } from '../components/ui'
+import { StatusChip, Field, Modal, Drawer, EmptyState, DefRow, Select, ComboSelect, ComboOption } from '../components/ui'
 import {
   ArrowLeft, Pencil, Plus, FileText, GraduationCap, Network, Scale,
   History, Stamp, ShieldCheck, Paperclip, Award, Star, Umbrella, Lock, UserX,
@@ -90,7 +90,7 @@ function TimelineEvent({ e, db }: { e: ReturnType<typeof eventsFor>[number]; db:
 
 // ─── edit personnel drawer ───────────────────────────────────────────────────
 
-function EditPersonnelDrawer({ open, onClose, p }: { open: boolean; onClose: () => void; p: Personnel }) {
+function EditPersonnelDrawer({ open, onClose, onSaved, p }: { open: boolean; onClose: () => void; onSaved?: () => void; p: Personnel }) {
   const { db, mutate } = useDatabase()
   const { userProfile } = useAuth()
   const [form, setForm] = useState({ ...p })
@@ -106,6 +106,7 @@ function EditPersonnelDrawer({ open, onClose, p }: { open: boolean; onClose: () 
       })
     }, { actor: userProfile?.display_name || 'System', action: 'personnel.update', entity: 'personnel', entityId: p.id, summary: `Updated record for ${p.fullName}` })
     onClose()
+    onSaved?.()
   }
 
   const rankOptions: ComboOption[] = useMemo(() => {
@@ -114,18 +115,45 @@ function EditPersonnelDrawer({ open, onClose, p }: { open: boolean; onClose: () 
     return ranks.map((r) => ({ value: r, label: r }))
   }, [db, form.rank])
 
+  // cadets draw callsigns from the locked 601–615 pool; numbers already issued
+  // to anyone else can't be re-issued (this record's own number stays enabled)
+  const cadetCallsignOptions = useMemo<ComboOption[] | null>(() => {
+    if (p.kind !== 'cadet') return null
+    const used = new Set((db?.personnel || []).filter((x) => x.id !== p.id).map((x) => x.callsign).filter(Boolean))
+    return Array.from({ length: 15 }, (_, i) => {
+      const n = String(601 + i)
+      const taken = used.has(n)
+      return { value: n, label: `#${n}`, hint: taken ? 'Issued' : undefined, disabled: taken }
+    })
+  }, [db, p.kind, p.id])
+
   return (
-    <Drawer open={open} onClose={onClose} title={`Edit file — ${p.fullName}`}>
+    <Drawer open={open} onClose={onClose} title={`Edit file · ${p.fullName}`} wide>
       <div className="space-y-4">
         <div className="grid grid-cols-2 gap-3">
           <Field label="Full name"><input className="input" value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} /></Field>
-          <Field label="Callsign"><input className="input" value={form.callsign} onChange={(e) => setForm({ ...form, callsign: e.target.value })} /></Field>
-          <Field label="Rank"><Select options={rankOptions} value={form.rank} onChange={(v) => setForm({ ...form, rank: v })} placeholder="Select rank…" /></Field>
-          <Field label="Position"><input className="input" value={form.position} onChange={(e) => setForm({ ...form, position: e.target.value })} /></Field>
+          <Field label="Callsign">
+            {cadetCallsignOptions ? (
+              <Select options={cadetCallsignOptions} value={form.callsign} onChange={(v) => setForm({ ...form, callsign: v })} placeholder="Select callsign…" />
+            ) : (
+              <input className="input" value={form.callsign} onChange={(e) => setForm({ ...form, callsign: e.target.value })} />
+            )}
+          </Field>
+          <Field label="Rank"><ComboSelect allowCustom options={rankOptions} value={form.rank} onChange={(v) => setForm({ ...form, rank: v })} placeholder="Type or pick a rank…" /></Field>
+          <Field label="Position">
+            <Select
+              options={['Cadet', 'Officer', 'Supervisor', 'High Command', 'Lead Command']
+                .concat(form.position && !['Cadet', 'Officer', 'Supervisor', 'High Command', 'Lead Command'].includes(form.position) ? [form.position] : [])
+                .map((s) => ({ value: s, label: s }))}
+              value={form.position}
+              onChange={(v) => setForm({ ...form, position: v })}
+              placeholder="Select position…"
+            />
+          </Field>
           <Field label="Date joined"><input type="date" className="input" value={form.joinDate || ''} onChange={(e) => setForm({ ...form, joinDate: e.target.value || null })} /></Field>
           <Field label="Status">
             <Select
-              options={['Active', 'LOA', 'Suspended', 'Inactive', 'Cadet', 'Graduated', 'Unknown'].map((s) => ({ value: s, label: s }))}
+              options={['Active', 'LOA', 'Suspended', 'Inactive', 'Unknown'].map((s) => ({ value: s, label: s }))}
               value={form.status}
               onChange={(v) => setForm({ ...form, status: v as any })}
             />
@@ -181,7 +209,7 @@ function AddEventModal({ open, onClose, personnelId, pars }: { open: boolean; on
           <Field label="Issuing / approving authority"><input className="input" value={f.authority} onChange={(e) => setF({ ...f, authority: e.target.value })} placeholder="e.g. Deputy Commander" /></Field>
           <Field label="Related PAR">
             <Select
-              placeholder="— None —"
+              placeholder="· None ·"
               options={pars.map((par: any) => ({ value: par.id, label: par.ref }))}
               value={f.parId}
               onChange={(v) => setF({ ...f, parId: v })}
@@ -244,7 +272,7 @@ function AddDocumentModal({ open, onClose, personnelId }: { open: boolean; onClo
   const { mutate } = useDatabase()
   const { userProfile } = useAuth()
   const fileRef = useRef<HTMLInputElement>(null)
-  const [f, setF] = useState({ name: '', kind: 'document' as any, notes: '', size: '—' })
+  const [f, setF] = useState({ name: '', kind: 'document' as any, notes: '', size: '·' })
   const pick = (file: File | undefined) => {
     if (!file) return
     setF((x) => ({ ...x, name: file.name, size: file.size > 1048576 ? `${(file.size / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(file.size / 1024))} KB` }))
@@ -253,7 +281,7 @@ function AddDocumentModal({ open, onClose, personnelId }: { open: boolean; onClo
     if (!f.name.trim()) return
     mutate((d) => addDocument(d, personnelId, f.name, f.kind, f.size, f.notes),
       { actor: userProfile?.display_name || 'System', action: 'document.add', entity: 'personnel_documents', entityId: personnelId, summary: `Attached ${f.name}` })
-    onClose(); setF({ name: '', kind: 'document', notes: '', size: '—' })
+    onClose(); setF({ name: '', kind: 'document', notes: '', size: '·' })
   }
   return (
     <Modal open={open} onClose={onClose} title="Attach document">
@@ -264,7 +292,7 @@ function AddDocumentModal({ open, onClose, personnelId }: { open: boolean; onClo
           <button className="btn-ghost w-full justify-center border-dashed" onClick={() => fileRef.current?.click()}>
             <Paperclip size={14} /> {f.name || 'Choose file…'}
           </button>
-          {f.size !== '—' && <div className="text-[11px] text-muted mt-1">{f.size} — stored as a record reference</div>}
+          {f.size !== '·' && <div className="text-[11px] text-muted mt-1">{f.size} · stored as a record reference</div>}
         </div>
         <Field label="Document name"><input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="e.g. Performance review 2026" /></Field>
         <Field label="Category">
@@ -325,7 +353,7 @@ function OrganizationSection({ p, db, canEdit }: { p: Personnel; db: any; canEdi
       <section>
         <div className="eyebrow mb-3">Command structure</div>
         <div className="paper-doc rounded-xl p-6">
-          <DefRow label="Current supervisor" value={supervisor ? `${supervisor.fullName} (#${supervisor.callsign})` : '—'} />
+          <DefRow label="Current supervisor" value={supervisor ? `${supervisor.fullName} (#${supervisor.callsign})` : '·'} />
           <DefRow label="Position" value={p.position} />
           <DefRow label="Department" value={p.kind === 'cadet' ? 'Cadet Program' : 'SASP'} />
           <DefRow label="Employment status" value={<StatusChip status={p.status} dot />} />
@@ -428,7 +456,7 @@ function OrganizationSection({ p, db, canEdit }: { p: Personnel; db: any; canEdi
             {leadership.map(({ subdivision, title }) => (
               <div key={`${subdivision.id}-${title}`} className="flex items-center gap-4 px-5 py-3">
                 <div className="min-w-0 flex-1">
-                  <div className="text-[13.5px] font-semibold text-ink">{title} — {subdivision.name}</div>
+                  <div className="text-[13.5px] font-semibold text-ink">{title} · {subdivision.name}</div>
                 </div>
                 {canEdit && (
                   <button
@@ -440,7 +468,7 @@ function OrganizationSection({ p, db, canEdit }: { p: Personnel; db: any; canEdi
             ))}
           </div>
         )}
-        <p className="text-[11.5px] text-muted mt-3">Leadership and membership are recorded independently — a leader is not automatically a member.</p>
+        <p className="text-[11.5px] text-muted mt-3">Leadership and membership are recorded independently · a leader is not automatically a member.</p>
       </section>
     </div>
   )
@@ -533,7 +561,7 @@ export default function Dossier() {
     setClosing(true)
     gsap.to('.dossier-panel', {
       opacity: 0, y: 30, rotateX: 5, scale: 0.97, duration: 0.32, ease: 'power2.in',
-      onComplete: () => navigate('/personnel'),
+      onComplete: () => navigate(p?.kind === 'cadet' ? '/cadets' : '/personnel'),
     })
   }
 
@@ -567,7 +595,7 @@ export default function Dossier() {
           <div className="w-12 h-12 rounded-full bg-amberSoft text-amber flex items-center justify-center mx-auto mb-4"><Lock size={20} /></div>
           <div className="font-serif text-[20px] font-semibold text-ink mb-2">Restricted record</div>
           <p className="text-[13px] text-muted leading-relaxed mb-1">
-            <span className="font-medium text-inkSoft">{p.fullName}</span> ({p.rank || 'Unranked'}) — this personnel file requires authorized access.
+            <span className="font-medium text-inkSoft">{p.fullName}</span> ({p.rank || 'Unranked'}) · this personnel file requires authorized access.
           </p>
           <p className="text-[12.5px] text-muted mb-5">
             Access is limited to the officer, HR, Internal Affairs, Lead Command, and explicitly granted users.
@@ -613,7 +641,7 @@ export default function Dossier() {
             <div className="flex items-start gap-5 flex-wrap">
               <Avatar name={p.fullName} size={72} />
               <div className="min-w-0 flex-1">
-                <div className="eyebrow mb-1">{p.kind === 'cadet' ? 'Cadet training file' : 'Sworn personnel file'} · #{p.callsign || '—'}</div>
+                <div className="eyebrow mb-1">{p.kind === 'cadet' ? 'Cadet training file' : 'Sworn personnel file'} · #{p.callsign || '·'}</div>
                 <h1 className="font-serif text-[30px] font-semibold tracking-tight leading-none">{p.fullName}</h1>
                 <div className="flex items-center gap-3 mt-2.5 flex-wrap text-[13px] text-muted">
                   <span className="font-medium text-ink">{p.rank || 'Unranked'}</span>
@@ -655,15 +683,15 @@ export default function Dossier() {
                   <div className="paper-doc rounded-xl p-6">
                     <div className="eyebrow mb-4">Personal information</div>
                     <DefRow label="Full name" value={p.fullName} />
-                    <DefRow label="Callsign / badge" value={p.callsign ? `#${p.callsign}` : '—'} />
+                    <DefRow label="Callsign / badge" value={p.callsign ? `#${p.callsign}` : '·'} />
                     <DefRow label="Rank" value={p.rank} />
                     <DefRow label="Date joined" value={formatDate(p.joinDate)} />
                     <DefRow label="Status" value={<StatusChip status={p.status} />} />
                     {access.personal ? (
                       <>
-                        <DefRow label="Discord" value={p.discord ? <span className="font-mono">{p.discord}</span> : '—'} />
-                        <DefRow label="Email" value={p.email || '—'} />
-                        <DefRow label="Phone" value={p.phone || '—'} />
+                        <DefRow label="Discord" value={p.discord ? <span className="font-mono">{p.discord}</span> : '·'} />
+                        <DefRow label="Email" value={p.email || '·'} />
+                        <DefRow label="Phone" value={p.phone || '·'} />
                       </>
                     ) : (
                       <div className="py-2 text-[12px] text-muted flex items-center gap-1.5">
@@ -748,7 +776,7 @@ export default function Dossier() {
                         {d.notes && <p className="text-[12px] text-muted mt-2">Notes: {d.notes}</p>}
                         {d.appeal && (
                           <div className="mt-3 rounded-lg bg-amberSoft/60 border border-amber/20 px-3 py-2 text-[12px] text-amber">
-                            Appeal filed {formatDate(d.appeal.filedOn)} — {d.appeal.outcome || 'pending'}
+                            Appeal filed {formatDate(d.appeal.filedOn)} · {d.appeal.outcome || 'pending'}
                           </div>
                         )}
                       </div>
@@ -828,7 +856,7 @@ export default function Dossier() {
                     <div className="eyebrow mb-4">Training status</div>
                     <DefRow label="Program" value="SASP Cadet" />
                     <DefRow label="Started" value={formatDate(cadet?.startedOn)} />
-                    <DefRow label="FTO" value={fto ? `${fto.fullName} (#${fto.callsign})` : '—'} />
+                    <DefRow label="FTO" value={fto ? `${fto.fullName} (#${fto.callsign})` : '·'} />
                     <DefRow label="Progress" value={cadet?.progress != null ? `${cadet.progress}%` : 'Not tracked'} />
                     <DefRow label="Graduation" value={cadet?.graduated ? formatDate(cadet.graduationDate) : 'Pending'} />
                   </div>
@@ -889,7 +917,7 @@ export default function Dossier() {
       </div>
 
       {/* modals */}
-      <EditPersonnelDrawer open={editOpen} onClose={() => setEditOpen(false)} p={p} />
+      <EditPersonnelDrawer open={editOpen} onClose={() => setEditOpen(false)} onSaved={() => { if (p.kind === 'cadet') navigate('/cadets') }} p={p} />
       <AddEventModal open={eventOpen} onClose={() => setEventOpen(false)} personnelId={p.id} pars={pars} />
       <AddDisciplineModal open={discOpen} onClose={() => setDiscOpen(false)} personnelId={p.id} issuedBy={userProfile?.display_name || ''} />
       <AddDocumentModal open={docOpen} onClose={() => setDocOpen(false)} personnelId={p.id} />
@@ -932,7 +960,7 @@ function SeparateModal({ open, onClose, p, pars, actor }: {
         }
       }
       addCareerEvent(d, p.id, type, date,
-        `${label} — ${p.fullName}`,
+        `${label} · ${p.fullName}`,
         reason || `${label} recorded.`, actor,
         { authority, parId: parId || null })
     }, { actor, action: `personnel.${type}`, entity: 'personnel', entityId: p.id, summary: `${label} for ${p.fullName}` })
@@ -955,11 +983,11 @@ function SeparateModal({ open, onClose, p, pars, actor }: {
   }
 
   return (
-    <Modal open={open} onClose={onClose} title={`${type === 'resignation' ? 'Process resignation' : 'Process termination'} — ${p.fullName}`}>
+    <Modal open={open} onClose={onClose} title={`${type === 'resignation' ? 'Process resignation' : 'Process termination'} · ${p.fullName}`}>
       <div className="space-y-4">
         <p className="text-[12.5px] text-muted leading-relaxed">
           The officer's status becomes <span className="font-medium text-ink">{type === 'resignation' ? 'Resigned' : 'Terminated'}</span> and the record
-          moves to the resigned archive. Nothing is deleted — the full dossier, history, PARs, and training records are preserved.
+          moves to the resigned archive. Nothing is deleted · the full dossier, history, PARs, and training records are preserved.
         </p>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Separation type">
@@ -972,7 +1000,7 @@ function SeparateModal({ open, onClose, p, pars, actor }: {
           <Field label="Effective date"><input type="date" className="input" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
           <Field label="Linked PAR">
             <Select
-              placeholder="— None / administrative —"
+              placeholder="· None / administrative ·"
               options={pars.map((x: any) => ({ value: x.id, label: `${x.ref} · ${PAR_TYPE_LABELS[x.type as ParType]}` }))}
               value={parId}
               onChange={setParId}

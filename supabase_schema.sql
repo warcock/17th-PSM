@@ -39,7 +39,7 @@ create table public.personnel (
   position text not null default '',
   join_date date,
   status text not null default 'Unknown'
-    check (status in ('Active','LOA','Suspended','Inactive','Cadet','Graduated','Unknown')),
+    check (status in ('Active','LOA','Suspended','Inactive','Unknown')),
   discord_username text not null default '',
   email text not null default '',
   phone text not null default '',

@@ -46,7 +46,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   return <>{children}</>
 }
 
-/** Client-side gate for new modules — RLS remains the real enforcement. */
+/** Client-side gate for new modules · RLS remains the real enforcement. */
 function RequirePerm({ perm, children }: { perm: string; children: React.ReactNode }) {
   const { can, loading } = usePermissions()
   if (loading) return null
@@ -107,7 +107,7 @@ function App() {
               {/* Training */}
               <Route path="fto-reports" element={<RequirePerm perm="fto.reports.view"><FtoReports /></RequirePerm>} />
               <Route path="fto-checklists" element={<RequirePerm perm="fto.checklists.view"><FtoChecklists /></RequirePerm>} />
-              <Route path="practice-tests" element={<RequirePerm perm="practice_tests.view"><ModulePlaceholder eyebrow="Training" title="Cadet Practice Tests" description="Practice examinations for cadets — multiple choice, scoring, and attempt history." planned={['Practice examinations by training category', 'Multiple-choice questions with explanations', 'Score tracking and previous attempts', 'Cadet progress over time']} /></RequirePerm>} />
+              <Route path="practice-tests" element={<RequirePerm perm="practice_tests.view"><ModulePlaceholder eyebrow="Training" title="Cadet Practice Tests" description="Practice examinations for cadets · multiple choice, scoring, and attempt history." planned={['Practice examinations by training category', 'Multiple-choice questions with explanations', 'Score tracking and previous attempts', 'Cadet progress over time']} /></RequirePerm>} />
 
               {/* Department */}
               <Route path="sops" element={<RequirePerm perm="sops.view"><ModulePlaceholder eyebrow="Department" title="Trooper SOPs" description="Standard operating procedure documentation for SASP troopers." planned={['SOP categories and document titles', 'Uploaded documents with descriptions', 'Last-updated dates and version history', 'Content management for authorized administrators']} /></RequirePerm>} />

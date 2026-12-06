@@ -16,7 +16,7 @@ if (isPlaceholder) {
 
 export const isDevelopmentMode = isPlaceholder
 
-// Only construct a real client when credentials exist — createClient throws
+// Only construct a real client when credentials exist · createClient throws
 // on empty strings, which would crash demo mode.
 export const supabase: SupabaseClient = isPlaceholder
   ? ({} as SupabaseClient)

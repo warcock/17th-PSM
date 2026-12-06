@@ -48,7 +48,7 @@ export default function ResignedPersonnel() {
     mutate((d) => {
       updatePersonnel(d, p.id, { status: 'Active' })
       addCareerEvent(d, p.id, 'reinstatement', today,
-        `Reinstated — ${p.fullName}`, 'Returned to active duty from the resigned archive.', actor)
+        `Reinstated · ${p.fullName}`, 'Returned to active duty from the resigned archive.', actor)
     }, { actor, action: 'personnel.reinstate', entity: 'personnel', entityId: p.id, summary: `Reinstated ${p.fullName}` })
     await separations.update(reinstating.eventId, { reinstated_on: today, reinstated_by: actor } as any)
     setReinstating(null)
@@ -59,7 +59,7 @@ export default function ResignedPersonnel() {
       <PageHeader
         eyebrow="Archives"
         title="Resigned Personnel"
-        sub="Officers who resigned or were terminated. Records are preserved in full — nothing is deleted — and remain available for authorized review. Reinstatement is an authorized workflow, not a restore."
+        sub="Officers who resigned or were terminated. Records are preserved in full · nothing is deleted · and remain available for authorized review. Reinstatement is an authorized workflow, not a restore."
       />
 
       <div className="flex items-center gap-3 mb-5">
@@ -105,8 +105,8 @@ export default function ResignedPersonnel() {
                     </span>
                     {history.length > 1 && <span className="text-[10.5px] text-muted ml-1.5">({history.length} events)</span>}
                   </td>
-                  <td className="td text-[12.5px] text-inkSoft">{latest ? formatDate(latest.separated_on) : '—'}</td>
-                  <td className="td text-[12.5px] text-inkSoft max-w-[220px] truncate" title={latest?.reason}>{latest?.reason || '—'}</td>
+                  <td className="td text-[12.5px] text-inkSoft">{latest ? formatDate(latest.separated_on) : '·'}</td>
+                  <td className="td text-[12.5px] text-inkSoft max-w-[220px] truncate" title={latest?.reason}>{latest?.reason || '·'}</td>
                   <td className="td">
                     {latest?.reinstated_on
                       ? <span className="chip bg-sageSoft text-sage">Reinstated {formatDate(latest.reinstated_on)}</span>

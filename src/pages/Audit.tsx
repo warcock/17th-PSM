@@ -27,7 +27,7 @@ export default function Audit() {
       <PageHeader
         eyebrow="System"
         title="Audit log"
-        sub="Immutable record of administrative changes — who changed what, and when."
+        sub="Immutable record of administrative changes · who changed what, and when."
       />
 
       <div className="flex items-center gap-3 mb-5">

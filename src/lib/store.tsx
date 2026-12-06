@@ -10,6 +10,9 @@ interface StoreContextValue {
   db: Database | null
   loading: boolean
   source: 'local' | 'supabase'
+  /** Last persistence failure, if any · null when saves are healthy. */
+  persistError: string | null
+  clearPersistError: () => void
   /** Apply a mutation to the database; persists and triggers re-render. */
   mutate: (fn: (draft: Database) => void, audit?: { actor: string; action: string; entity: string; entityId?: string | null; summary?: string }) => void
   reset: () => void
@@ -49,6 +52,7 @@ function saveLocal(db: Database) {
 export function DatabaseProvider({ children }: { children: React.ReactNode }) {
   const [db, setDb] = useState<Database | null>(null)
   const [loading, setLoading] = useState(true)
+  const [persistError, setPersistError] = useState<string | null>(null)
   const dbRef = useRef<Database | null>(null)
   dbRef.current = db
 
@@ -112,7 +116,11 @@ export function DatabaseProvider({ children }: { children: React.ReactNode }) {
       if (isDevelopmentMode) {
         saveLocal(draft)
       } else {
-        supabaseStore.persist(draft, prev).catch((e) => console.error('Supabase persist failed', e))
+        setPersistError(null)
+        supabaseStore.persist(draft, prev).catch((e) => {
+          console.error('Supabase persist failed', e)
+          setPersistError(e?.message || 'Save failed · check your connection and permissions.')
+        })
       }
     },
     []
@@ -131,11 +139,26 @@ export function DatabaseProvider({ children }: { children: React.ReactNode }) {
   }, [])
 
   const value = useMemo<StoreContextValue>(
-    () => ({ db, loading, source: (isDevelopmentMode ? 'local' : 'supabase') as 'local' | 'supabase', mutate, reset }),
-    [db, loading, mutate, reset]
+    () => ({ db, loading, source: (isDevelopmentMode ? 'local' : 'supabase') as 'local' | 'supabase', persistError, clearPersistError: () => setPersistError(null), mutate, reset }),
+    [db, loading, persistError, mutate, reset]
   )
 
-  return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>
+  return (
+    <StoreContext.Provider value={value}>
+      {children}
+      {persistError && (
+        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[100] max-w-lg w-[calc(100%-2rem)]">
+          <div className="rounded-xl border border-brick/40 bg-brickSoft text-brick px-4 py-3 shadow-lg flex items-start gap-3">
+            <div className="flex-1 text-[13px] leading-snug">
+              <span className="font-semibold">Save failed.</span> {persistError}
+              <div className="text-[11.5px] opacity-80 mt-0.5">Changes shown on screen may not be stored · do not navigate away.</div>
+            </div>
+            <button className="text-brick/70 hover:text-brick text-[16px] leading-none" onClick={() => setPersistError(null)}>×</button>
+          </div>
+        </div>
+      )}
+    </StoreContext.Provider>
+  )
 }
 
 export function useDatabase() {

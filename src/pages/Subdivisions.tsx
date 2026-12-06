@@ -61,7 +61,7 @@ function SubdivisionCard({ s, canManage }: { s: Subdivision; canManage: boolean 
               const p = personById(db, l.personnelId)
               return (
                 <span key={l.title} className="chip bg-surface border border-line text-ink">
-                  {l.title}: {p ? `${p.fullName} (#${p.callsign})` : '—'}
+                  {l.title}: {p ? `${p.fullName} (#${p.callsign})` : '·'}
                   {canManage && (
                     <button className="ml-1 text-muted hover:text-brick" onClick={() => mutate((d) => removeLeader(d, s.id, l.personnelId, l.title), audit('subdivision.leader.remove', `Removed ${l.title} from ${s.name}`))}>×</button>
                   )}
@@ -123,7 +123,7 @@ function SubdivisionCard({ s, canManage }: { s: Subdivision; canManage: boolean 
               const p = personById(db, m.personnelId)
               return (
                 <span key={m.personnelId} className="chip bg-ivory border border-line text-inkSoft">
-                  {p ? <Link to={`/personnel/${p.id}`} className="hover:underline">{p.fullName}</Link> : '—'}
+                  {p ? <Link to={`/personnel/${p.id}`} className="hover:underline">{p.fullName}</Link> : '·'}
                   <span className="text-muted">· {m.role}</span>
                   {canManage && (
                     <button className="ml-1 text-muted hover:text-brick" title="End membership" onClick={() => mutate((d) => removeMember(d, s.id, m.personnelId), audit('subdivision.member.remove', `Removed member from ${s.name}`))}>×</button>

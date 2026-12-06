@@ -18,7 +18,7 @@ import { buildSeedDatabase } from './seed'
 // ─── row mappers ─────────────────────────────────────────────────────────────
 
 // Sensitive fields (email/phone/discord/notes) live in personnel_private and
-// are merged in at load time — only rows the user's RLS grants are returned.
+// are merged in at load time · only rows the user's RLS grants are returned.
 const pRow = (p: Personnel) => ({
   id: p.id,
   kind: p.kind,
@@ -176,7 +176,7 @@ const docFrom = (r: any): PersonnelDocument => ({
   personnelId: r.personnel_id,
   name: r.name,
   kind: r.kind,
-  size: r.size || '—',
+  size: r.size || '·',
   notes: r.notes || '',
   uploadedAt: r.uploaded_at,
 })
@@ -347,7 +347,7 @@ async function diffWrite<T extends { id: string }>(
   void opts
 }
 
-// subdivision children are keyed by subdivision_id, not id — handle separately
+// subdivision children are keyed by subdivision_id, not id · handle separately
 async function syncSubdivisions(before: Subdivision[], after: Subdivision[]) {
   const bMap = new Map(before.map((s) => [s.id, s]))
   const aMap = new Map(after.map((s) => [s.id, s]))
@@ -426,7 +426,7 @@ async function syncParChildren(before: PersonnelActionRequest[], after: Personne
 }
 
 // personnel_private is keyed by personnel_id and only carries the sensitive
-// fields — diff it independently of the personnel table.
+// fields · diff it independently of the personnel table.
 async function syncPersonnelPrivate(before: Personnel[], after: Personnel[]) {
   const bMap = new Map(before.map((p) => [p.id, JSON.stringify({
     email: p.email, phone: p.phone, discord: p.discord, notes: p.notes, sourceNotes: p.sourceNotes,
@@ -516,7 +516,7 @@ export const supabaseStore = {
     }
     for (const r of attachments.data || []) {
       const p = db.pars.find((x) => x.id === r.par_id)
-      if (p) p.attachments.push({ name: r.name, size: r.size || '—', uploadedAt: r.uploaded_at })
+      if (p) p.attachments.push({ name: r.name, size: r.size || '·', uploadedAt: r.uploaded_at })
     }
     for (const r of vacant.data || []) db.vacantPositions.push(vacFrom(r))
     for (const r of audit.data || []) db.audit.push(audFrom(r))
@@ -536,7 +536,7 @@ export const supabaseStore = {
     if (isDevelopmentMode) return
 
     await diffWrite('personnel', before.personnel, after.personnel, pRow)
-    // Private rows are RLS-gated per record — a denied write must not fail the
+    // Private rows are RLS-gated per record · a denied write must not fail the
     // whole persist, so log and continue.
     await syncPersonnelPrivate(before.personnel, after.personnel)
       .catch((e) => console.error('personnel_private sync failed (RLS?)', e))
@@ -549,7 +549,9 @@ export const supabaseStore = {
     await diffWrite('personnel_action_requests', before.pars, after.pars, parRow)
     await syncParChildren(before.pars, after.pars)
     await diffWrite('vacant_positions', before.vacantPositions, after.vacantPositions, vacRow)
+    // audit is best-effort · a denied write must not fail the whole persist
     await diffWrite('audit_logs', before.audit.slice(0, 2000), after.audit.slice(0, 2000), audRow)
+      .catch((e) => console.error('audit_logs sync failed (RLS?)', e))
 
     const { error } = await supabase
       .from('system_settings')

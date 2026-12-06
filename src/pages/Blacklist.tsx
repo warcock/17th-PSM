@@ -18,7 +18,7 @@ export default function Blacklist() {
 
   const canManage = can('blacklist.manage')
 
-  // restrictions expire automatically — tick so statuses stay live
+  // restrictions expire automatically · tick so statuses stay live
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 60000)
     return () => clearInterval(t)
@@ -49,7 +49,7 @@ export default function Blacklist() {
       <PageHeader
         eyebrow="Recruitment"
         title="Blacklist"
-        sub={`Interview reapplication restrictions — denied applicants wait ${RESTRICTION_DAYS} days before reapplying.`}
+        sub={`Interview reapplication restrictions · denied applicants wait ${RESTRICTION_DAYS} days before reapplying.`}
         actions={canManage ? <button className="btn-primary" onClick={() => setAddOpen(true)}><Plus size={14} /> Add restriction</button> : undefined}
       />
 
@@ -94,13 +94,13 @@ export default function Blacklist() {
                   <tr key={r.id} className="hover:bg-ivory/30 transition-colors">
                     <td className="px-5 py-3.5">
                       <div className="text-[13.5px] font-semibold text-ink">{r.applicant_name}</div>
-                      <div className="text-[11px] text-muted font-mono">{r.discord_id || '—'}{r.issued_by ? ` · by ${r.issued_by}` : ''}</div>
+                      <div className="text-[11px] text-muted font-mono">{r.discord_id || '·'}{r.issued_by ? ` · by ${r.issued_by}` : ''}</div>
                     </td>
                     <td className="px-4 py-3.5 text-[12.5px] text-inkSoft">{formatDate(r.denied_on)}</td>
-                    <td className="px-4 py-3.5 text-[12px] text-muted max-w-[220px]"><span className="line-clamp-2">{r.reason || '—'}</span></td>
+                    <td className="px-4 py-3.5 text-[12px] text-muted max-w-[220px]"><span className="line-clamp-2">{r.reason || '·'}</span></td>
                     <td className="px-4 py-3.5 text-[12.5px] text-inkSoft">{formatDate(r.eligible_on)}</td>
                     <td className="px-4 py-3.5 text-[12.5px] text-inkSoft">
-                      {status === 'Active Restriction' ? `${remaining} day${remaining === 1 ? '' : 's'}` : '—'}
+                      {status === 'Active Restriction' ? `${remaining} day${remaining === 1 ? '' : 's'}` : '·'}
                     </td>
                     <td className="px-4 py-3.5"><StatusChip status={status} /></td>
                     {canManage && (

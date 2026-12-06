@@ -16,7 +16,7 @@ function jitter(seed: string, min: number, max: number) {
   return min + (h % 1000) / 1000 * (max - min)
 }
 
-// command bands — folders are grouped by rank structure
+// command bands · folders are grouped by rank structure
 const BANDS: { title: string; ranks: string[] }[] = [
   { title: 'Lead Command', ranks: ['Chief', 'Deputy Chief', 'Assistant Chief', 'Commander'] },
   { title: 'High Command', ranks: ['Captain', 'Lieutenant'] },
@@ -31,8 +31,8 @@ function bandIndex(rank: string) {
   return i === -1 ? BANDS.length : i // unknown ranks → trailing "Other" band
 }
 
-// badge-number ordering — numeric-aware so #101 sorts before #202
-function badgeCompare(a: Personnel, b: Personnel) {
+// badge-number ordering · numeric-aware so #101 sorts before #202
+export function badgeCompare(a: Personnel, b: Personnel) {
   const ac = a.callsign || ''
   const bc = b.callsign || ''
   if (!ac && !bc) return a.fullName.localeCompare(b.fullName)
@@ -43,14 +43,14 @@ function badgeCompare(a: Personnel, b: Personnel) {
 
 // ─── Folder card ─────────────────────────────────────────────────────────────
 
-function FolderCard({ p, subs }: { p: Personnel; subs: string }) {
+export function FolderCard({ p, subs }: { p: Personnel; subs: string }) {
   const rot = jitter(p.id, -1.3, 1.3)
   const dy = jitter(p.id + 'y', -3, 3)
   const statusColor =
     p.status === 'Active' ? 'bg-sage' :
     p.status === 'LOA' ? 'bg-amber' :
     p.status === 'Suspended' ? 'bg-brick' :
-    p.status === 'Cadet' ? 'bg-accent' :
+    p.kind === 'cadet' ? 'bg-accent' :
     p.status === 'Resigned' || p.status === 'Terminated' ? 'bg-muted' : 'bg-muted'
 
   return (
@@ -82,9 +82,9 @@ function FolderCard({ p, subs }: { p: Personnel; subs: string }) {
   )
 }
 
-// ─── Registry rule — labeled divider between rank levels ────────────────────
+// ─── Registry rule · labeled divider between rank levels ────────────────────
 
-function BandRule({ label }: { label: string }) {
+export function BandRule({ label }: { label: string }) {
   return (
     <div className="flex items-center gap-4" aria-hidden="true">
       <div className="flex-1 h-px bg-line" />
@@ -144,7 +144,7 @@ function NewPersonnelModal({ open, onClose, onCreated }: { open: boolean; onClos
         rank: form.rank,
         position: form.position,
         joinDate: form.joinDate || null,
-        status: kind === 'cadet' ? 'Cadet' : (form.status as PersonnelStatus),
+        status: kind === 'cadet' ? 'Active' : (form.status as PersonnelStatus),
         discord: form.discord,
         notes: form.notes,
       })
@@ -174,7 +174,14 @@ function NewPersonnelModal({ open, onClose, onCreated }: { open: boolean; onClos
         <Field label="Full name *"><input className="input" value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} placeholder="e.g. Jane Doe" /></Field>
         <Field label="Callsign / badge #"><input className="input" value={form.callsign} onChange={(e) => setForm({ ...form, callsign: e.target.value })} placeholder="e.g. 217" /></Field>
         <Field label="Rank"><ComboSelect allowCustom options={rankOptions} value={form.rank} onChange={(v) => setForm({ ...form, rank: v })} placeholder="Type or pick a rank…" /></Field>
-        <Field label="Position / assignment"><input className="input" value={form.position} onChange={(e) => setForm({ ...form, position: e.target.value })} /></Field>
+        <Field label="Position / assignment">
+          <Select
+            options={['Cadet', 'Officer', 'Supervisor', 'High Command', 'Lead Command'].map((s) => ({ value: s, label: s }))}
+            value={form.position}
+            onChange={(v) => setForm({ ...form, position: v })}
+            placeholder="Select position…"
+          />
+        </Field>
         <Field label="Date joined"><input type="date" className="input" value={form.joinDate} onChange={(e) => setForm({ ...form, joinDate: e.target.value })} /></Field>
         <Field label="Discord"><input className="input" value={form.discord} onChange={(e) => setForm({ ...form, discord: e.target.value })} /></Field>
         {kind === 'officer' && (
@@ -255,7 +262,7 @@ export default function PersonnelArchive() {
   }, [db, query, rankFilter, statusFilter, subFilter])
 
   const ranks = useMemo(() => db ? [...new Set(db.personnel.map((p) => p.rank).filter(Boolean))].sort() : [], [db])
-  const statuses = ['Active', 'LOA', 'Suspended', 'Inactive', 'Cadet', 'Graduated', 'Unknown']
+  const statuses = ['Active', 'LOA', 'Suspended', 'Inactive', 'Unknown']
 
   // active subdivision names per personnel record
   const subMap = useMemo(() => {
@@ -290,7 +297,7 @@ export default function PersonnelArchive() {
       <PageHeader
         eyebrow="Personnel Archive"
         title="Files & dossiers"
-        sub="Physical-inspired personnel folders. Open a file to review the complete record — or switch to the register for quick lookup."
+        sub="Physical-inspired personnel folders. Open a file to review the complete record · or switch to the register for quick lookup."
         actions={
           <>
             <div className="flex rounded-lg border border-line bg-surface p-0.5">
@@ -418,14 +425,14 @@ export default function PersonnelArchive() {
                               </div>
                               <div>
                                 <div className="font-medium text-ink">{p.fullName}</div>
-                                <div className="text-[11px] font-mono text-muted">#{p.callsign || '—'} · {p.kind}</div>
+                                <div className="text-[11px] font-mono text-muted">#{p.callsign || '·'} · {p.kind}</div>
                               </div>
                             </div>
                           </td>
-                          <td className="td">{p.rank || '—'}</td>
-                          <td className="td text-[12.5px]">{subs.length ? subs.join(', ') : <span className="text-muted">—</span>}</td>
+                          <td className="td">{p.rank || '·'}</td>
+                          <td className="td text-[12.5px]">{subs.length ? subs.join(', ') : <span className="text-muted">·</span>}</td>
                           <td className="td"><StatusChip status={p.status} dot /></td>
-                          <td className="td text-[12.5px]">{p.joinDate || '—'}</td>
+                          <td className="td text-[12.5px]">{p.joinDate || '·'}</td>
                           <td className="td text-right"><span className="link text-[12.5px]">Open →</span></td>
                         </tr>
                       )

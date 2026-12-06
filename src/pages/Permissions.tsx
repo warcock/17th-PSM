@@ -100,7 +100,7 @@ export default function Permissions() {
                     </div>
                     <div className="text-[12px] text-muted mt-0.5">{p.description}</div>
                     <div className="flex flex-wrap gap-1.5 mt-2">
-                      {rs.length === 0 && <span className="chip bg-sand text-muted">No explicit grant — denied (except admins)</span>}
+                      {rs.length === 0 && <span className="chip bg-sand text-muted">No explicit grant · denied (except admins)</span>}
                       {rs.map((r) => (
                         <span
                           key={r.id}
@@ -192,7 +192,7 @@ function AddRuleModal({
   }
 
   return (
-    <Modal open={!!permission} onClose={onClose} title={`Grant — ${permission.label}`}>
+    <Modal open={!!permission} onClose={onClose} title={`Grant · ${permission.label}`}>
       <div className="space-y-4">
         <Field label="Scope">
           <div className="grid grid-cols-4 gap-1.5">
@@ -222,7 +222,7 @@ function AddRuleModal({
               </select>
             )}
             {scopeType === 'subdivision' && subdivisions.length === 0 && (
-              <div className="text-[11px] text-amber mt-1">No subdivisions found — create them under Subdivisions first.</div>
+              <div className="text-[11px] text-amber mt-1">No subdivisions found · create them under Subdivisions first.</div>
             )}
           </Field>
         )}
@@ -255,7 +255,7 @@ function AddRuleModal({
           <input className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Granted to FTO subdivision per SOP" />
         </Field>
 
-        {duplicate && <div className="text-[12px] text-amber">A rule for this permission and scope already exists — remove it first.</div>}
+        {duplicate && <div className="text-[12px] text-amber">A rule for this permission and scope already exists · remove it first.</div>}
 
         <div className="flex justify-end gap-2 pt-1">
           <button className="btn-ghost" onClick={onClose}>Cancel</button>

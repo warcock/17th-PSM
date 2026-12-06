@@ -59,4 +59,7 @@ export interface FtoChecklistItemRow {
   completed_by: string
   comments: string
   eval_notes: string
+  score?: number | null
+  report_id?: string | null
+  covered?: boolean
 }
