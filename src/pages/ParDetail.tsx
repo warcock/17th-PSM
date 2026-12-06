@@ -1,0 +1,310 @@
+import { useMemo, useState } from 'react'
+import { useParams, Link } from 'react-router-dom'
+import { useDatabase } from '../lib/store'
+import { useAuth } from '../contexts/AuthContext'
+import { personById, formatDate } from '../lib/seed'
+import { parTransition, completePar } from '../lib/actions'
+import {
+  PAR_TYPE_LABELS, can, ELEVATED_PAR_TYPES,
+} from '../types'
+import { StatusChip, Field, Modal, EmptyState } from '../components/ui'
+import {
+  ArrowLeft, CheckCircle2, XCircle, HelpCircle, PlayCircle, Stamp,
+  Paperclip, AlertTriangle, UserRound,
+} from 'lucide-react'
+
+const FIELD_LABELS: Record<string, string> = {
+  startDate: 'Start date', returnDate: 'Expected return', destination: 'Destination',
+  newRole: 'Requested role', effectiveDate: 'Effective date', newRank: 'Target rank',
+  supervisor: 'Recommending supervisor', performanceNotes: 'Performance notes',
+  records: 'Record references', authority: 'Submitting authority', details: 'Details',
+  reason: 'Reason',
+}
+
+export default function ParDetail() {
+  const { id } = useParams()
+  const { db, mutate } = useDatabase()
+  const { role, userProfile } = useAuth()
+  const [note, setNote] = useState('')
+  const [actionModal, setActionModal] = useState<null | 'info' | 'reject' | 'approve' | 'complete'>(null)
+  const [toast, setToast] = useState('')
+
+  const par = useMemo(() => db?.pars.find((p) => p.id === id), [db, id])
+  const subject = par && db ? personById(db, par.subjectId) : undefined
+
+  if (!db) return null
+  if (!par) {
+    return <EmptyState title="Request not found" sub="This PAR does not exist." action={<Link to="/pars" className="btn-primary">Back to register</Link>} />
+  }
+
+  const actor = userProfile?.display_name || 'Reviewer'
+  const isRequester = par.requesterName === actor
+  const elevated = ELEVATED_PAR_TYPES.includes(par.type)
+  const selfApprovalBlocked = isRequester && elevated && !can(role, 'settings.manage')
+
+  const canReview = can(role, 'par.review') && ['submitted', 'under_review', 'info_requested'].includes(par.status)
+  const canComplete = can(role, 'par.complete') && par.status === 'approved'
+  const isDraft = par.status === 'draft'
+
+  const act = (action: 'review_started' | 'info_requested' | 'approved' | 'rejected' | 'withdrawn', label: string) => {
+    mutate((d) => { parTransition(d, par.id, action, actor, note) },
+      { actor, action: `par.${action}`, entity: 'pars', entityId: par.id, summary: `${label} — ${par.ref}` })
+    setActionModal(null); setNote(''); setToast(`${label} recorded on ${par.ref}.`)
+    setTimeout(() => setToast(''), 3500)
+  }
+
+  const doComplete = () => {
+    let result = { ok: false, message: 'Failed' }
+    mutate((d) => { result = completePar(d, par.id, actor) },
+      { actor, action: 'par.complete', entity: 'pars', entityId: par.id, summary: `${par.ref} completed` })
+    setActionModal(null)
+    setToast(result.ok ? result.message : result.message)
+    setTimeout(() => setToast(''), 5000)
+  }
+
+  const submitDraft = () => {
+    mutate((d) => {
+      const p = d.pars.find((x) => x.id === par.id)!
+      p.status = 'submitted'
+      p.submittedAt = new Date().toISOString()
+      p.updatedAt = new Date().toISOString()
+      p.approvals.push({ id: `ap-${Date.now()}`, by: actor, action: 'submitted', note: '', at: new Date().toISOString(), level: 1 })
+    }, { actor, action: 'par.submit', entity: 'pars', entityId: par.id, summary: `Submitted ${par.ref}` })
+    setToast(`${par.ref} submitted for review.`)
+    setTimeout(() => setToast(''), 3000)
+  }
+
+  const fieldEntries = Object.entries(par.fields).filter(([k, v]) => v && k !== 'reason')
+
+  return (
+    <div className="max-w-4xl">
+      <Link to="/pars" className="btn-ghost btn-sm mb-5 -ml-2"><ArrowLeft size={14} /> PAR register</Link>
+
+      {/* document header */}
+      <div className="paper-doc rounded-2xl overflow-hidden">
+        <div className="px-7 pt-6 pb-5 border-b border-lineSoft flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2.5 mb-1.5">
+              <Stamp size={16} className="text-accent" />
+              <span className="font-mono text-[12px] text-muted">{par.ref}</span>
+              <StatusChip status={par.status} dot />
+              {elevated && <span className="chip bg-amberSoft text-amber">Elevated</span>}
+            </div>
+            <h1 className="font-serif text-[26px] font-semibold tracking-tight">{PAR_TYPE_LABELS[par.type]}</h1>
+            <div className="text-[12.5px] text-muted mt-1.5">
+              Subject: {subject ? <Link to={`/personnel/${subject.id}`} className="link">{subject.fullName} (#{subject.callsign})</Link> : '—'}
+              {' · '}Requester: {par.requesterName}
+            </div>
+          </div>
+          <div className="text-right text-[11.5px] text-muted space-y-0.5">
+            <div>Created {formatDate(par.createdAt?.slice(0, 10))}</div>
+            {par.submittedAt && <div>Submitted {formatDate(par.submittedAt.slice(0, 10))}</div>}
+            {par.decidedAt && <div>Decided {formatDate(par.decidedAt.slice(0, 10))} by {par.decidedBy}</div>}
+            {par.completedAt && <div>Completed {formatDate(par.completedAt.slice(0, 10))}</div>}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3">
+          {/* main column */}
+          <div className="lg:col-span-2 px-7 py-6 space-y-6 border-r border-lineSoft/60">
+            {/* details */}
+            <section>
+              <div className="eyebrow mb-3">Request details</div>
+              {fieldEntries.length === 0 && !par.reason && !par.comments ? (
+                <div className="text-[13px] text-muted">No additional fields recorded.</div>
+              ) : (
+                <div className="rounded-xl border border-lineSoft overflow-hidden">
+                  {fieldEntries.map(([k, v]) => (
+                    <div key={k} className="flex justify-between gap-4 px-4 py-2.5 border-b border-lineSoft/60 last:border-0 text-[13px]">
+                      <span className="text-muted">{FIELD_LABELS[k] || k}</span>
+                      <span className="font-medium text-ink text-right">{v}</span>
+                    </div>
+                  ))}
+                  {par.reason && (
+                    <div className="px-4 py-2.5 border-b border-lineSoft/60 text-[13px]">
+                      <span className="text-muted block mb-1">Reason</span>
+                      <span className="text-inkSoft">{par.reason}</span>
+                    </div>
+                  )}
+                  {par.comments && (
+                    <div className="px-4 py-2.5 text-[13px]">
+                      <span className="text-muted block mb-1">Comments</span>
+                      <span className="text-inkSoft">{par.comments}</span>
+                    </div>
+                  )}
+                </div>
+              )}
+            </section>
+
+            {/* attachments */}
+            <section>
+              <div className="eyebrow mb-3">Attachments</div>
+              {par.attachments.length === 0 ? (
+                <div className="text-[13px] text-muted">No supporting documents attached.</div>
+              ) : (
+                <div className="space-y-1.5">
+                  {par.attachments.map((a, i) => (
+                    <div key={i} className="flex items-center gap-2.5 rounded-lg border border-lineSoft bg-ivory/50 px-3.5 py-2.5 text-[12.5px]">
+                      <Paperclip size={14} className="text-muted" />
+                      <span className="flex-1 truncate font-medium">{a.name}</span>
+                      <span className="text-muted text-[11px]">{a.size}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            {/* decision note */}
+            {par.decisionNote && (
+              <section className="rounded-xl border border-lineSoft bg-ivory/40 px-5 py-4">
+                <div className="eyebrow mb-1.5">Decision note</div>
+                <p className="text-[13px] text-inkSoft">{par.decisionNote}</p>
+                <div className="text-[11px] text-muted mt-1.5">— {par.decidedBy}, {formatDate(par.decidedAt?.slice(0, 10))}</div>
+              </section>
+            )}
+          </div>
+
+          {/* sidebar */}
+          <div className="px-7 py-6 space-y-6">
+            {/* approval history */}
+            <section>
+              <div className="eyebrow mb-3">Approval history</div>
+              <div className="space-y-0">
+                {par.approvals.length === 0 && <div className="text-[12.5px] text-muted">No actions recorded yet.</div>}
+                {par.approvals.map((a, i) => (
+                  <div key={a.id || i} className="flex gap-3 pb-4 relative">
+                    {i < par.approvals.length - 1 && <div className="absolute left-[5px] top-3 bottom-0 w-px bg-line" />}
+                    <div className={`w-[11px] h-[11px] rounded-full mt-1 shrink-0 ring-4 ${
+                      a.action === 'rejected' ? 'bg-brick ring-brickSoft' :
+                      a.action === 'approved' || a.action === 'completed' ? 'bg-sage ring-sageSoft' :
+                      a.action === 'info_requested' ? 'bg-amber ring-amberSoft' : 'bg-accent ring-accentSoft'
+                    }`} />
+                    <div className="min-w-0">
+                      <div className="text-[12.5px] font-medium text-ink capitalize">{a.action.replace(/_/g, ' ')}</div>
+                      <div className="text-[11px] text-muted">{a.by} · {formatDate(a.at?.slice(0, 10))}</div>
+                      {a.note && <div className="text-[11.5px] text-inkSoft mt-0.5">{a.note}</div>}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            {/* actions */}
+            <section>
+              <div className="eyebrow mb-3">Actions</div>
+              <div className="space-y-2">
+                {isDraft && (
+                  <button className="btn-primary w-full justify-center" onClick={submitDraft}>Submit for review</button>
+                )}
+                {canReview && (
+                  <>
+                    <button className="btn-ghost w-full justify-center" onClick={() => setActionModal('approve')}>
+                      <CheckCircle2 size={14} className="text-sage" /> Approve
+                    </button>
+                    <button className="btn-ghost w-full justify-center" onClick={() => setActionModal('info')}>
+                      <HelpCircle size={14} className="text-amber" /> Request information
+                    </button>
+                    <button className="btn-ghost w-full justify-center" onClick={() => setActionModal('reject')}>
+                      <XCircle size={14} className="text-brick" /> Reject
+                    </button>
+                  </>
+                )}
+                {par.status === 'submitted' && canReview && (
+                  <button className="btn-ghost w-full justify-center" onClick={() => act('review_started', 'Review started')}>
+                    <PlayCircle size={14} /> Begin review
+                  </button>
+                )}
+                {canComplete && (
+                  <button className="btn-primary w-full justify-center" onClick={() => setActionModal('complete')}>
+                    <Stamp size={14} /> Complete action
+                  </button>
+                )}
+                {selfApprovalBlocked && canReview && (
+                  <div className="flex items-start gap-2 text-[11.5px] text-amber bg-amberSoft/60 border border-amber/20 rounded-lg px-3 py-2.5">
+                    <AlertTriangle size={13} className="shrink-0 mt-0.5" />
+                    You submitted this request — independent approval is required for elevated actions.
+                  </div>
+                )}
+                {!canReview && !isDraft && !canComplete && par.status !== 'rejected' && par.status !== 'withdrawn' && (
+                  <div className="text-[11.5px] text-muted">Awaiting action by authorized reviewers.</div>
+                )}
+              </div>
+            </section>
+
+            {/* subject card */}
+            {subject && (
+              <section className="rounded-xl border border-lineSoft bg-ivory/40 p-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-navyDeep text-paper flex items-center justify-center">
+                    <UserRound size={16} />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-[13px] font-semibold text-ink truncate">{subject.fullName}</div>
+                    <div className="text-[11px] text-muted">#{subject.callsign} · {subject.rank} · {subject.status}</div>
+                  </div>
+                </div>
+              </section>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* action modals */}
+      <Modal open={actionModal !== null} onClose={() => setActionModal(null)} title={
+        actionModal === 'approve' ? 'Approve request' :
+        actionModal === 'reject' ? 'Reject request' :
+        actionModal === 'info' ? 'Request additional information' :
+        'Complete personnel action'
+      }>
+        {actionModal === 'complete' ? (
+          <div className="space-y-4">
+            <p className="text-[13.5px] text-inkSoft leading-relaxed">
+              Completing <b>{par.ref}</b> will apply the approved change to <b>{subject?.fullName}</b>'s record and add it to their career timeline. This cannot be undone automatically.
+            </p>
+            <div className="rounded-lg bg-ivory/60 border border-lineSoft px-4 py-3 text-[12.5px] text-inkSoft">
+              {par.type === 'loa' && '→ Status set to LOA; leave + return events recorded.'}
+              {par.type === 'transfer' && '→ Subdivision memberships ended; added to destination.'}
+              {par.type === 'resignation' && '→ Status set to Inactive; resignation event recorded.'}
+              {par.type === 'promotion' && '→ Rank updated; promotion event recorded.'}
+              {par.type === 'demotion' && '→ Rank updated; demotion event recorded.'}
+              {par.type === 'termination' && '→ Status set to Inactive; termination event recorded.'}
+              {par.type === 'other' && '→ Completion event recorded on the career timeline.'}
+            </div>
+            <div className="flex justify-end gap-2">
+              <button className="btn-ghost" onClick={() => setActionModal(null)}>Cancel</button>
+              <button className="btn-primary" onClick={doComplete}>Confirm completion</button>
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <Field label="Note (recorded in approval history)">
+              <textarea className="input min-h-[90px]" value={note} onChange={(e) => setNote(e.target.value)}
+                placeholder={actionModal === 'reject' ? 'Grounds for rejection…' : actionModal === 'info' ? 'What additional information is needed?…' : 'Optional comment…'} />
+            </Field>
+            {actionModal === 'reject' && !note.trim() && (
+              <div className="text-[11.5px] text-amber">A note is recommended when rejecting.</div>
+            )}
+            <div className="flex justify-end gap-2">
+              <button className="btn-ghost" onClick={() => setActionModal(null)}>Cancel</button>
+              <button
+                className={actionModal === 'reject' ? 'btn-danger' : 'btn-primary'}
+                onClick={() => act(
+                  actionModal === 'approve' ? 'approved' : actionModal === 'reject' ? 'rejected' : 'info_requested',
+                  actionModal === 'approve' ? 'Approved' : actionModal === 'reject' ? 'Rejected' : 'Info requested'
+                )}
+              >
+                {actionModal === 'approve' ? 'Approve' : actionModal === 'reject' ? 'Reject' : 'Send request'}
+              </button>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      {toast && (
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-navyDeep text-paper text-[13px] font-medium px-5 py-3 rounded-xl shadow-lift flex items-center gap-2">
+          <CheckCircle2 size={15} className="text-sage" /> {toast}
+        </div>
+      )}
+    </div>
+  )
+}

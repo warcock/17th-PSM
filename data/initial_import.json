@@ -1,0 +1,891 @@
+{
+  "officers": [
+    {
+      "id": "off-101",
+      "type": "officer",
+      "callsign": "101",
+      "name": "Deep Patel",
+      "rank": "Chief",
+      "position": "Lead Command",
+      "joinDate": "4/18/2026",
+      "serviceDays": "230",
+      "lastPromotionDate": "11/12/2026",
+      "daysSincePromotion": "22",
+      "discord": "delxci",
+      "activity": "Active",
+      "subdivisions": [],
+      "notes": "",
+      "disciplinary": [],
+      "timeline": [],
+      "createdFrom": "SASP Roster"
+    },
+    {
+      "id": "off-103",
+      "type": "officer",
+      "callsign": "103",
+      "name": "Ajax Dichemson",
+      "rank": "Deputy Chief",
+      "position": "",
+      "joinDate": "5/18/2026",
+      "serviceDays": "200",
+      "lastPromotionDate": "11/20/2026",
+      "daysSincePromotion": "14",
+      "discord": "freshiiee_90596",
+      "activity": "Active",
+      "subdivisions": [],
+      "notes": "",
+      "disciplinary": [],
+      "timeline": [],
+      "createdFrom": "SASP Roster"
+    },
+    {
+      "id": "off-104",
+      "type": "officer",
+      "callsign": "104",
+      "name": "Ethan Quimby",
+      "rank": "Commander",
+      "position": "",
+      "joinDate": "10/3/2026",
+      "serviceDays": "62",
+      "lastPromotionDate": "11/13/2026",
+      "daysSincePromotion": "21",
+      "discord": "certifxed._.",
+      "activity": "LOA",
+      "subdivisions": [],
+      "notes": "LOA: 11/25/2026 - 11/30/2026 - 12/15/2026 LS: 11/23",
+      "disciplinary": [],
+      "timeline": [],
+      "createdFrom": "SASP Roster"
+    },
+    {
+      "id": "off-105",
+      "type": "officer",
+      "callsign": "105",
+      "name": "Jordan Sanders",
+      "rank": "Commander",
+      "position": "",
+      "joinDate": "4/19/2026",
+      "serviceDays": "229",
+      "lastPromotionDate": "11/13/2026",
+      "daysSincePromotion": "21",
+      "discord": ".warcock",
+      "activity": "Active",
+      "subdivisions": [],
+      "notes": "ALTERNATE TIMEZONE SLOT ONLY",
+      "disciplinary": [],
+      "timeline": [],
+      "createdFrom": "SASP Roster"
+    },
+    {
+      "id": "off-106",
+      "type": "officer",
+      "callsign": "106",
+      "name": "Jake Wilder",
+      "rank": "Commander",
+      "position": "",
+      "joinDate": "5/18/2026",
+      "serviceDays": "200",
+      "lastPromotionDate": "11/13/2026",
+      "daysSincePromotion": "21",
+      "discord": "._fireaspect_.",
+      "activity": "Active",
+      "subdivisions": [],
+      "notes": "ALTERNATE TIMEZONE SLOT ONLY",
+      "disciplinary": [],
+      "timeline": [],
+      "createdFrom": "SASP Roster"
+    },
+    {
+      "id": "off-201",
+      "type": "officer",
+      "callsign": "201",
+      "name": "Min Jeeta",
+      "rank": "Captain",
+      "position": "",
+      "joinDate": "5/10/2026",
+      "serviceDays": "208",
+      "lastPromotionDate": "11/13/2026",
+      "daysSincePromotion": "21",
+      "discord": "ayanokoji4947",
+      "activity": "LOA",
+      "subdivisions": [
+        "HSIU"
+      ],
+      "notes": "WEEK 1 ACTIVITY NOT MET LOA: 12/1/2026 - 12/6/2026",
+      "disciplinary": [],
+      "timeline": [],
+      "createdFrom": "SASP Roster"
+    },
+    {
+      "id": "off-202",
+      "type": "officer",
+      "callsign": "202",
+      "name": "Daniel Pete",
+      "rank": "Captain",
+      "position": "High Command",
+      "joinDate": "4/15/2026",
+      "serviceDays": "233",
+      "lastPromotionDate": "8/14/2026",
+      "daysSincePromotion": "112",
+      "discord": "ez69moneysniper",
+      "activity": "LOA",
+      "subdivisions": [
+        "Marines"
+      ],
+      "notes": "LOA: 11/15/2026 - 12/06/2026 LS: 11/11",
+      "disciplinary": [],
+      "timeline": [],
+      "createdFrom": "SASP Roster"
+    },
+    {
+      "id": "off-204",
+      "type": "officer",
+      "callsign": "204",
+      "name": "Tate Canoy",
+      "rank": "Captain",
+      "position": "",
+      "joinDate": "5/30/2026",
+      "serviceDays": "188",
+      "lastPromotionDate": "11/13/2026",
+      "daysSincePromotion": "21",
+      "discord": "tatecanoy",
+      "activity": "Active",
+      "subdivisions": [],
+      "notes": "",
+      "disciplinary": [],
+      "timeline": [],
+      "createdFrom": "SASP Roster"
+    },
+    {
+      "id": "off-205",
+      "type": "officer",
+      "callsign": "205",
+      "name": "Jeff Watkins",
+      "rank": "Captain",
+      "position": "",
+      "joinDate": "8/28/2026",
+      "serviceDays": "98",
+      "lastPromotionDate": "11/27/2026",
+      "daysSincePromotion": "7",
+      "discord": "s1n_craycrayg15",
+      "activity": "Active",
+      "subdivisions": [
+        "IA"
+      ],
+      "notes": "",
+      "disciplinary": [],
+      "timeline": [],
+      "createdFrom": "SASP Roster"
+    },
+    {
+      "id": "off-206",
+      "type": "officer",
+      "callsign": "206",
+      "name": "Tommy Lows",
+      "rank": "Lieutenant",
+      "position": "",
+      "joinDate": "9/4/2026",
+      "serviceDays": "91",
+      "lastPromotionDate": "11/27/2026",
+      "daysSincePromotion": "7",
+      "discord": "tom_",
+      "activity": "Active",
+      "subdivisions": [
+        "MBU",
+        "HR"
+      ],
+      "notes": "",
+      "disciplinary": [],
+      "timeline": [],
+      "createdFrom": "SASP Roster"
+    },
+    {
+      "id": "off-207",
+      "type": "officer",
+      "callsign": "207",
+      "name": "Raymond James",
+      "rank": "Lieutenant",
+      "position": "",
+      "joinDate": "7/27/2026",
+      "serviceDays": "130",
+      "lastPromotionDate": "10/30/2026",
+      "daysSincePromotion": "35",
+      "discord": "Thy1KnownAsHim",
+      "activity": "LOA",
+      "subdivisions": [
+        "SWAT"
+      ],
+      "notes": "LOA: 11/16/2026 - 12/7/2026 LS: 11/14",
+      "disciplinary": [],
+      "timeline": [],
+      "createdFrom": "SASP Roster"
+    },
+    {
+      "id": "off-208",
+      "type": "officer",
+      "callsign": "208",
+      "name": "Matt Irish",
+      "rank": "Lieutenant",
+      "position": "",
+      "joinDate": "6/12/2026",
+      "serviceDays": "175",
+      "lastPromotionDate": "11/6/2026",
+      "daysSincePromotion": "28",
+      "discord": "Dogtank9",
+      "activity": "LOA",
+      "subdivisions": [
+        "AIR-1"
+      ],
+      "notes": "LOA: 11/20/2026 - 12/11/2026 LS: 11/13",
+      "disciplinary": [],
+      "timeline": [],
+      "createdFrom": "SASP Roster"
+    },
+    {
+      "id": "off-209",
+      "type": "officer",
+      "callsign": "209",
+      "name": "Ben Clark",
+      "rank": "Lieutenant",
+      "position": "",
+      "joinDate": "9/4/2026",
+      "serviceDays": "91",
+      "lastPromotionDate": "11/27/2026",
+      "daysSincePromotion": "7",
+      "discord": "only1st1ck",
+      "activity": "Active",
+      "subdivisions": [
+        "IA"
+      ],
+      "notes": "",
+      "disciplinary": [],
+      "timeline": [],
+      "createdFrom": "SASP Roster"
+    },
+    {
+      "id": "off-302",
+      "type": "officer",
+      "callsign": "302",
+      "name": "Yvonne Charlotte",
+      "rank": "Sergeant",
+      "position": "",
+      "joinDate": "11/17/2026",
+      "serviceDays": "17",
+      "lastPromotionDate": "11/17/2026",
+      "daysSincePromotion": "17",
+      "discord": "lillyisgiving",
+      "activity": "Inactive",
+      "subdivisions": [],
+      "notes": "not hired yet",
+      "disciplinary": [],
+      "timeline": [],
+      "createdFrom": "SASP Roster"
+    },
+    {
+      "id": "off-307",
+      "type": "officer",
+      "callsign": "307",
+      "name": "Garry Macoxmen",
+      "rank": "Corporal",
+      "position": "",
+      "joinDate": "10/6/2026",
+      "serviceDays": "59",
+      "lastPromotionDate": "11/27/2026",
+      "daysSincePromotion": "7",
+      "discord": "rooneyboy",
+      "activity": "Active",
+      "subdivisions": [],
+      "notes": "",
+      "disciplinary": [],
+      "timeline": [],
+      "createdFrom": "SASP Roster"
+    },
+    {
+      "id": "off-401",
+      "type": "officer",
+      "callsign": "401",
+      "name": "Kay Stepz",
+      "rank": "Senior Trooper",
+      "position": "Sr Trooper",
+      "joinDate": "8/20/2026",
+      "serviceDays": "106",
+      "lastPromotionDate": "9/26/2026",
+      "daysSincePromotion": "69",
+      "discord": "xkmxc",
+      "activity": "LOA",
+      "subdivisions": [],
+      "notes": "LOA: 11/30/2026 - 12/2/2026",
+      "disciplinary": [],
+      "timeline": [],
+      "createdFrom": "SASP Roster"
+    },
+    {
+      "id": "off-501",
+      "type": "officer",
+      "callsign": "501",
+      "name": "Alex Newton",
+      "rank": "Trooper II",
+      "position": "Troopers",
+      "joinDate": "10/21/2026",
+      "serviceDays": "44",
+      "lastPromotionDate": "11/27/2026",
+      "daysSincePromotion": "7",
+      "discord": "funman245",
+      "activity": "LOA",
+      "subdivisions": [],
+      "notes": "LOA: 11/30/2026 - 12/03/2026",
+      "disciplinary": [],
+      "timeline": [],
+      "createdFrom": "SASP Roster"
+    },
+    {
+      "id": "off-521",
+      "type": "officer",
+      "callsign": "521",
+      "name": "Bobby Lays",
+      "rank": "Trooper",
+      "position": "",
+      "joinDate": "11/15/2026",
+      "serviceDays": "19",
+      "lastPromotionDate": "11/16/2026",
+      "daysSincePromotion": "18",
+      "discord": "bobbylayspipe",
+      "activity": "Active",
+      "subdivisions": [],
+      "notes": "",
+      "disciplinary": [],
+      "timeline": [],
+      "createdFrom": "SASP Roster"
+    },
+    {
+      "id": "off-522",
+      "type": "officer",
+      "callsign": "522",
+      "name": "Landon Williams",
+      "rank": "Trooper",
+      "position": "",
+      "joinDate": "11/6/2026",
+      "serviceDays": "28",
+      "lastPromotionDate": "11/23/2026",
+      "daysSincePromotion": "11",
+      "discord": "lcoty2026",
+      "activity": "Active",
+      "subdivisions": [],
+      "notes": "",
+      "disciplinary": [],
+      "timeline": [],
+      "createdFrom": "SASP Roster"
+    },
+    {
+      "id": "off-523",
+      "type": "officer",
+      "callsign": "523",
+      "name": "Kyra Murphy",
+      "rank": "Trooper",
+      "position": "",
+      "joinDate": "10/21/2026",
+      "serviceDays": "44",
+      "lastPromotionDate": "11/23/2026",
+      "daysSincePromotion": "11",
+      "discord": "duckyrookie",
+      "activity": "LOA",
+      "subdivisions": [],
+      "notes": "LS: 11/25 LOA: 12/01/2026 - 12/05/2026",
+      "disciplinary": [],
+      "timeline": [],
+      "createdFrom": "SASP Roster"
+    },
+    {
+      "id": "off-524",
+      "type": "officer",
+      "callsign": "524",
+      "name": "Jacob Doberman",
+      "rank": "Trooper",
+      "position": "",
+      "joinDate": "11/15/2026",
+      "serviceDays": "19",
+      "lastPromotionDate": "11/26/2026",
+      "daysSincePromotion": "8",
+      "discord": "jaaccoobb.",
+      "activity": "Active",
+      "subdivisions": [],
+      "notes": "",
+      "disciplinary": [],
+      "timeline": [],
+      "createdFrom": "SASP Roster"
+    }
+  ],
+  "cadets": [
+    {
+      "id": "cad-601",
+      "type": "cadet",
+      "callsign": "601",
+      "name": "Isaac Brownlee",
+      "rank": "Cadet",
+      "trainingDate": "11/13/2026",
+      "trainingDays": "21",
+      "discord": "shlopman",
+      "department": "SASP",
+      "activity": "Inactive",
+      "notes": "LS: 11/17 | Extension given 12/17/2026",
+      "trainingRecords": [],
+      "timeline": [],
+      "createdFrom": "SASP Cadets"
+    },
+    {
+      "id": "cad-603",
+      "type": "cadet",
+      "callsign": "603",
+      "name": "Victor Valentino",
+      "rank": "Cadet",
+      "trainingDate": "11/13/2026",
+      "trainingDays": "21",
+      "discord": "darkface01_23329",
+      "department": "SASP",
+      "activity": "Inactive",
+      "notes": "LS: 11/17 Extension given 12/5/2026",
+      "trainingRecords": [],
+      "timeline": [],
+      "createdFrom": "SASP Cadets"
+    },
+    {
+      "id": "cad-604",
+      "type": "cadet",
+      "callsign": "604",
+      "name": "Pat McGuiness",
+      "rank": "Cadet",
+      "trainingDate": "11/13/2026",
+      "trainingDays": "21",
+      "discord": "natts0021",
+      "department": "SASP",
+      "activity": "Inactive",
+      "notes": "Extension given 12/10/2026 LS: 11/25",
+      "trainingRecords": [],
+      "timeline": [],
+      "createdFrom": "SASP Cadets"
+    },
+    {
+      "id": "cad-605",
+      "type": "cadet",
+      "callsign": "605",
+      "name": "Bruce Wayne",
+      "rank": "Cadet",
+      "trainingDate": "11/23/2026",
+      "trainingDays": "11",
+      "discord": "voidx.nx",
+      "department": "SASP",
+      "activity": "Active",
+      "notes": "",
+      "trainingRecords": [],
+      "timeline": [],
+      "createdFrom": "SASP Cadets"
+    },
+    {
+      "id": "cad-606",
+      "type": "cadet",
+      "callsign": "606",
+      "name": "Nate Mercer",
+      "rank": "Cadet",
+      "trainingDate": "11/23/2026",
+      "trainingDays": "11",
+      "discord": "noobgecko_95",
+      "department": "SASP",
+      "activity": "Active",
+      "notes": "",
+      "trainingRecords": [],
+      "timeline": [],
+      "createdFrom": "SASP Cadets"
+    },
+    {
+      "id": "cad-607",
+      "type": "cadet",
+      "callsign": "607",
+      "name": "Tyrell Blackman",
+      "rank": "Cadet",
+      "trainingDate": "11/29/2026",
+      "trainingDays": "5",
+      "discord": "shakjack0944_25313",
+      "department": "SASP",
+      "activity": "Active",
+      "notes": "",
+      "trainingRecords": [],
+      "timeline": [],
+      "createdFrom": "SASP Cadets"
+    },
+    {
+      "id": "cad-608",
+      "type": "cadet",
+      "callsign": "608",
+      "name": "Bob Douglas",
+      "rank": "Cadet",
+      "trainingDate": "11/23/2026",
+      "trainingDays": "11",
+      "discord": "mucmany30",
+      "department": "SASP",
+      "activity": "Active",
+      "notes": "",
+      "trainingRecords": [],
+      "timeline": [],
+      "createdFrom": "SASP Cadets"
+    },
+    {
+      "id": "cad-609",
+      "type": "cadet",
+      "callsign": "609",
+      "name": "Ryan McCracken",
+      "rank": "Cadet",
+      "trainingDate": "11/23/2026",
+      "trainingDays": "11",
+      "discord": "ryanmccracken",
+      "department": "SASP",
+      "activity": "Inactive",
+      "notes": "LS: 11/23 Extension given 12/21",
+      "trainingRecords": [],
+      "timeline": [],
+      "createdFrom": "SASP Cadets"
+    }
+  ],
+  "vacantPositions": [
+    {
+      "callsign": "102",
+      "rank": "Assistant Chief",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "203",
+      "rank": "Captain",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "206",
+      "rank": "",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "210",
+      "rank": "Lieutenant",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "301",
+      "rank": "Sergeant",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "303",
+      "rank": "Sergeant",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "304",
+      "rank": "Sergeant",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "305",
+      "rank": "Sergeant",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "306",
+      "rank": "Sergeant",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "308",
+      "rank": "Corporal",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "309",
+      "rank": "Corporal",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "310",
+      "rank": "Corporal",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "311",
+      "rank": "Corporal",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "312",
+      "rank": "Corporal",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "402",
+      "rank": "Senior Trooper",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "403",
+      "rank": "Senior Trooper",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "404",
+      "rank": "Senior Trooper",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "405",
+      "rank": "Senior Trooper",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "406",
+      "rank": "Senior Trooper",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "407",
+      "rank": "Senior Trooper",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "408",
+      "rank": "Senior Trooper",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "409",
+      "rank": "Senior Trooper",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "410",
+      "rank": "Senior Trooper",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "411",
+      "rank": "Senior Trooper",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "412",
+      "rank": "Senior Trooper",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "413",
+      "rank": "Senior Trooper",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "414",
+      "rank": "Senior Trooper",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "415",
+      "rank": "Senior Trooper",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "502",
+      "rank": "Trooper II",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "503",
+      "rank": "Trooper II",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "504",
+      "rank": "Trooper II",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "505",
+      "rank": "Trooper II",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "506",
+      "rank": "Trooper II",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "507",
+      "rank": "Trooper II",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "508",
+      "rank": "Trooper II",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "509",
+      "rank": "Trooper II",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "510",
+      "rank": "Trooper II",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "511",
+      "rank": "Trooper II",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "512",
+      "rank": "Trooper II",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "513",
+      "rank": "Trooper II",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "514",
+      "rank": "Trooper II",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "515",
+      "rank": "Trooper II",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "516",
+      "rank": "Trooper II",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "517",
+      "rank": "Trooper II",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "518",
+      "rank": "Trooper II",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "519",
+      "rank": "Trooper II",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "520",
+      "rank": "Trooper II",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "525",
+      "rank": "Trooper",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "526",
+      "rank": "Trooper",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "527",
+      "rank": "Trooper",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "528",
+      "rank": "Trooper",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "529",
+      "rank": "Trooper",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "530",
+      "rank": "Trooper",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "531",
+      "rank": "Trooper",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "532",
+      "rank": "Trooper",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "533",
+      "rank": "Trooper",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "534",
+      "rank": "Trooper",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "535",
+      "rank": "Trooper",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "536",
+      "rank": "Trooper",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "537",
+      "rank": "Trooper",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "538",
+      "rank": "Trooper",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "539",
+      "rank": "Trooper",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "540",
+      "rank": "Trooper",
+      "status": "Vacant"
+    }
+  ],
+  "vacantCadets": [
+    {
+      "callsign": "602",
+      "rank": "Cadet",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "610",
+      "rank": "Cadet",
+      "status": "Vacant"
+    },
+    {
+      "callsign": "613",
+      "rank": "Cadet",
+      "status": "Vacant"
+    }
+  ],
+  "subdivisions": [
+    "SWAT",
+    "MBU",
+    "HR",
+    "IA",
+    "AIR-1",
+    "HSIU",
+    "Marines"
+  ]
+}

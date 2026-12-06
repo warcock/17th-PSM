@@ -1,0 +1,429 @@
+import {
+  Database,
+  Personnel,
+  PersonnelActionRequest,
+  ParType,
+  ParStatus,
+  Subdivision,
+  CareerEventType,
+  PersonnelStatus,
+  PersonnelDocument,
+  DisciplinaryRecord,
+  VacantPosition,
+} from '../types'
+import { nowISO, todayISO, personById, eventsFor } from './seed'
+
+let counter = 0
+function uid(prefix: string) {
+  counter++
+  return `${prefix}-${Date.now().toString(36)}-${counter.toString(36)}${Math.random().toString(36).slice(2, 6)}`
+}
+
+// ─── Personnel ───────────────────────────────────────────────────────────────
+
+export function createPersonnel(db: Database, p: Partial<Personnel>): Personnel {
+  const rec: Personnel = {
+    id: uid(p.kind === 'cadet' ? 'cad' : 'off'),
+    kind: p.kind || 'officer',
+    callsign: p.callsign || '',
+    fullName: p.fullName || '',
+    rank: p.rank || '',
+    position: p.position || '',
+    joinDate: p.joinDate || null,
+    status: p.status || (p.kind === 'cadet' ? 'Cadet' : 'Active'),
+    discord: p.discord || '',
+    email: p.email || '',
+    phone: p.phone || '',
+    supervisorId: p.supervisorId || null,
+    notes: p.notes || '',
+    sourceNotes: 'Manual entry',
+    createdAt: nowISO(),
+    updatedAt: nowISO(),
+  }
+  db.personnel.push(rec)
+  if (rec.kind === 'cadet') {
+    db.cadetRecords.push({
+      id: uid('cr'),
+      personnelId: rec.id,
+      ftoId: null,
+      startedOn: rec.joinDate,
+      progress: null,
+      graduationDate: null,
+      graduated: false,
+    })
+  }
+  db.careerEvents.push({
+    id: uid('evt'),
+    personnelId: rec.id,
+    type: 'appointment',
+    date: rec.joinDate || todayISO(),
+    title: rec.kind === 'cadet' ? 'Cadet appointment' : 'Personnel appointment',
+    description: `Record created for ${rec.fullName}.`,
+    createdBy: null,
+    createdAt: nowISO(),
+  })
+  return rec
+}
+
+export function updatePersonnel(db: Database, id: string, patch: Partial<Personnel>) {
+  const p = personById(db, id)
+  if (!p) return
+  const before = { ...p }
+  Object.assign(p, patch, { updatedAt: nowISO() })
+  // record notable changes as career/audit handled by caller
+  void before
+}
+
+// ─── Career events ───────────────────────────────────────────────────────────
+
+export function addCareerEvent(db: Database, personnelId: string, type: CareerEventType, date: string, title: string, description: string, createdBy: string | null = null) {
+  db.careerEvents.push({
+    id: uid('evt'),
+    personnelId,
+    type,
+    date,
+    title,
+    description,
+    createdBy,
+    createdAt: nowISO(),
+  })
+}
+
+// ─── Subdivisions ────────────────────────────────────────────────────────────
+
+export function createSubdivision(db: Database, name: string, description = ''): Subdivision {
+  const s: Subdivision = {
+    id: uid('sub'),
+    name,
+    description,
+    minRank: '',
+    status: 'Active',
+    establishedOn: todayISO(),
+    notes: '',
+    members: [],
+    leadership: [],
+  }
+  db.subdivisions.push(s)
+  if (!db.settings.subdivisions.includes(name)) db.settings.subdivisions.push(name)
+  return s
+}
+
+export function updateSubdivision(db: Database, id: string, patch: Partial<Subdivision>) {
+  const s = db.subdivisions.find((x) => x.id === id)
+  if (s) Object.assign(s, patch)
+}
+
+export function addMember(db: Database, subId: string, personnelId: string, role = 'Member') {
+  const s = db.subdivisions.find((x) => x.id === subId)
+  if (!s) return
+  if (s.members.some((m) => m.personnelId === personnelId && !m.endedOn)) return
+  s.members.push({ personnelId, role, startedOn: todayISO(), endedOn: null, notes: '' })
+  addCareerEvent(db, personnelId, 'subdivision_appointment', todayISO(), `Joined ${s.name}`, `Appointed to ${s.name} as ${role}.`)
+}
+
+export function removeMember(db: Database, subId: string, personnelId: string) {
+  const s = db.subdivisions.find((x) => x.id === subId)
+  if (!s) return
+  const m = s.members.find((x) => x.personnelId === personnelId && !x.endedOn)
+  if (m) {
+    m.endedOn = todayISO()
+    addCareerEvent(db, personnelId, 'other', todayISO(), `Left ${s.name}`, `Removed from ${s.name}.`)
+  }
+}
+
+export function appointLeader(db: Database, subId: string, personnelId: string, title: string) {
+  const s = db.subdivisions.find((x) => x.id === subId)
+  if (!s) return
+  // end any current holder of same title
+  for (const l of s.leadership) {
+    if (l.title === title && !l.endedOn) l.endedOn = todayISO()
+  }
+  s.leadership.push({ personnelId, title, startedOn: todayISO(), endedOn: null })
+  addCareerEvent(db, personnelId, 'leadership_appointment', todayISO(), `${title} — ${s.name}`, `Appointed ${title} of ${s.name}.`)
+}
+
+export function removeLeader(db: Database, subId: string, personnelId: string, title: string) {
+  const s = db.subdivisions.find((x) => x.id === subId)
+  if (!s) return
+  const l = s.leadership.find((x) => x.personnelId === personnelId && x.title === title && !x.endedOn)
+  if (l) l.endedOn = todayISO()
+}
+
+// ─── Disciplinary ────────────────────────────────────────────────────────────
+
+export function addDisciplinaryRecord(db: Database, d: Partial<DisciplinaryRecord>): DisciplinaryRecord {
+  const rec: DisciplinaryRecord = {
+    id: uid('disc'),
+    personnelId: d.personnelId || '',
+    recordNumber: d.recordNumber || `DR-${db.disciplinaryRecords.length + 1}`,
+    actionType: d.actionType || 'Other',
+    severity: d.severity || 'Moderate',
+    description: d.description || '',
+    issuedBy: d.issuedBy || 'Staff',
+    issuedOn: d.issuedOn || todayISO(),
+    status: d.status || 'Active',
+    notes: d.notes || '',
+    appeal: d.appeal || null,
+    createdAt: nowISO(),
+  }
+  db.disciplinaryRecords.push(rec)
+  return rec
+}
+
+// ─── Documents ───────────────────────────────────────────────────────────────
+
+export function addDocument(db: Database, personnelId: string, name: string, kind: PersonnelDocument['kind'], size = '—', notes = ''): PersonnelDocument {
+  const doc: PersonnelDocument = {
+    id: uid('doc'),
+    personnelId,
+    name,
+    kind,
+    size,
+    notes,
+    uploadedAt: nowISO(),
+  }
+  db.documents.push(doc)
+  return doc
+}
+
+// ─── Cadets ──────────────────────────────────────────────────────────────────
+
+export function addTrainingRecord(db: Database, cadetId: string, category: string, result: string, date: string, notes = '', instructorId: string | null = null) {
+  db.trainingRecords.push({
+    id: uid('tr'),
+    cadetId,
+    instructorId,
+    date,
+    category,
+    result,
+    notes,
+  })
+}
+
+export function updateCadetRecord(db: Database, personnelId: string, patch: Partial<import('../types').CadetRecord>) {
+  const c = db.cadetRecords.find((x) => x.personnelId === personnelId)
+  if (c) Object.assign(c, patch)
+}
+
+/** Convert a cadet into a sworn officer, preserving all history. */
+export function graduateCadet(db: Database, personnelId: string, rank = 'Officer'): Personnel | null {
+  const p = personById(db, personnelId)
+  if (!p || p.kind !== 'cadet') return null
+  const cr = db.cadetRecords.find((c) => c.personnelId === personnelId)
+  p.kind = 'officer'
+  p.rank = rank
+  p.status = 'Active'
+  p.updatedAt = nowISO()
+  if (cr) {
+    cr.graduated = true
+    cr.graduationDate = todayISO()
+  }
+  addCareerEvent(db, personnelId, 'other', todayISO(), 'Graduation', `Completed cadet training; commissioned as ${rank}.`)
+  return p
+}
+
+// ─── PARs ────────────────────────────────────────────────────────────────────
+
+export function nextParRef(db: Database): string {
+  const year = new Date().getFullYear()
+  if (db.seq.parYear !== year) {
+    db.seq.parYear = year
+    db.seq.par = 0
+  }
+  db.seq.par += 1
+  return `PAR-${year}-${String(db.seq.par).padStart(4, '0')}`
+}
+
+export function createPar(
+  db: Database,
+  input: {
+    type: ParType
+    subjectId: string
+    requesterName: string
+    fields: Record<string, string>
+    reason: string
+    comments: string
+    attachments: PersonnelActionRequest['attachments']
+    submit: boolean
+  }
+): PersonnelActionRequest {
+  const now = nowISO()
+  const par: PersonnelActionRequest = {
+    id: uid('par'),
+    ref: nextParRef(db),
+    type: input.type,
+    subjectId: input.subjectId,
+    requesterId: null,
+    requesterName: input.requesterName,
+    status: input.submit ? 'submitted' : 'draft',
+    fields: input.fields,
+    reason: input.reason,
+    comments: input.comments,
+    submittedAt: input.submit ? now : null,
+    decidedAt: null,
+    decidedBy: null,
+    decisionNote: '',
+    approvals: input.submit
+      ? [{ id: uid('ap'), by: input.requesterName, action: 'submitted', note: '', at: now, level: 1 }]
+      : [],
+    attachments: input.attachments,
+    completedAt: null,
+    createdAt: now,
+    updatedAt: now,
+  }
+  db.pars.push(par)
+  return par
+}
+
+export function parTransition(
+  db: Database,
+  parId: string,
+  action: 'review_started' | 'info_requested' | 'approved' | 'rejected' | 'withdrawn',
+  actor: string,
+  note = ''
+): PersonnelActionRequest | null {
+  const par = db.pars.find((p) => p.id === parId)
+  if (!par) return null
+  const now = nowISO()
+  const statusMap: Record<typeof action, ParStatus> = {
+    review_started: 'under_review',
+    info_requested: 'info_requested',
+    approved: 'approved',
+    rejected: 'rejected',
+    withdrawn: 'withdrawn',
+  }
+  par.status = statusMap[action]
+  par.updatedAt = now
+  if (action === 'approved' || action === 'rejected') {
+    par.decidedAt = now
+    par.decidedBy = actor
+    par.decisionNote = note
+  }
+  par.approvals.push({ id: uid('ap'), by: actor, action, note, at: now, level: par.approvals.length + 1 })
+  return par
+}
+
+/**
+ * Complete an approved PAR — applies the personnel change and records career events.
+ * Returns a human-readable summary of what changed.
+ */
+export function completePar(db: Database, parId: string, actor: string): { ok: boolean; message: string } {
+  const par = db.pars.find((p) => p.id === parId)
+  if (!par) return { ok: false, message: 'PAR not found' }
+  if (par.status !== 'approved') return { ok: false, message: 'Only approved PARs can be completed' }
+  const p = personById(db, par.subjectId)
+  if (!p) return { ok: false, message: 'Subject personnel not found' }
+  const now = todayISO()
+  const f = par.fields
+  let summary = ''
+
+  const setStatus = (s: PersonnelStatus) => {
+    p.status = s
+    p.updatedAt = nowISO()
+  }
+
+  switch (par.type) {
+    case 'loa': {
+      setStatus('LOA')
+      const start = f.startDate || now
+      const end = f.returnDate || ''
+      addCareerEvent(db, p.id, 'leave', start, 'Leave of absence', par.reason || f.reason || 'Approved LOA.', actor)
+      if (end) addCareerEvent(db, p.id, 'return', end, 'Scheduled return from leave', 'Expected return per approved LOA.', actor)
+      summary = `Placed ${p.fullName} on LOA${end ? ` until ${end}` : ''}.`
+      break
+    }
+    case 'transfer': {
+      const dest = f.destination || ''
+      // remove from all current active memberships, add to destination if it exists
+      for (const s of db.subdivisions) {
+        for (const m of s.members) {
+          if (m.personnelId === p.id && !m.endedOn) {
+            m.endedOn = now
+          }
+        }
+      }
+      const target = db.subdivisions.find((s) => s.name.toLowerCase() === dest.toLowerCase())
+      if (target) addMember(db, target.id, p.id, f.newRole || 'Member')
+      else if (dest) createSubdivision(db, dest)
+      if (dest && !target) {
+        const created = db.subdivisions.find((s) => s.name === dest)!
+        addMember(db, created.id, p.id, f.newRole || 'Member')
+      }
+      addCareerEvent(db, p.id, 'transfer', now, `Transfer to ${dest || 'new assignment'}`, par.reason, actor)
+      summary = `Transferred ${p.fullName} to ${dest || 'new assignment'}.`
+      break
+    }
+    case 'resignation': {
+      setStatus('Inactive')
+      addCareerEvent(db, p.id, 'resignation', f.effectiveDate || now, 'Resignation', par.reason, actor)
+      summary = `Marked ${p.fullName} as separated (resignation).`
+      break
+    }
+    case 'promotion': {
+      const newRank = f.recommendedRank || f.newRank || ''
+      if (newRank) {
+        addCareerEvent(db, p.id, 'promotion', now, `Promoted to ${newRank}`, par.reason, actor)
+        p.rank = newRank
+        p.updatedAt = nowISO()
+      }
+      summary = newRank ? `Promoted ${p.fullName} to ${newRank}.` : `Promotion PAR for ${p.fullName} completed (rank unchanged — no target rank provided).`
+      break
+    }
+    case 'demotion': {
+      const newRank = f.proposedRank || f.newRank || ''
+      if (newRank) {
+        addCareerEvent(db, p.id, 'demotion', now, `Demoted to ${newRank}`, par.reason, actor)
+        p.rank = newRank
+        p.updatedAt = nowISO()
+      }
+      summary = newRank ? `Demoted ${p.fullName} to ${newRank}.` : `Demotion PAR for ${p.fullName} completed (rank unchanged).`
+      break
+    }
+    case 'termination': {
+      setStatus('Inactive')
+      addCareerEvent(db, p.id, 'termination', now, 'Termination', par.reason, actor)
+      summary = `Terminated ${p.fullName} from service.`
+      break
+    }
+    default: {
+      addCareerEvent(db, p.id, 'other', now, `PAR ${par.ref} completed`, par.reason || 'Personnel action completed.', actor)
+      summary = `Completed ${par.ref} for ${p.fullName}.`
+    }
+  }
+
+  par.status = 'completed'
+  par.completedAt = nowISO()
+  par.updatedAt = nowISO()
+  par.approvals.push({ id: uid('ap'), by: actor, action: 'completed', note: summary, at: nowISO(), level: par.approvals.length + 1 })
+  return { ok: true, message: summary }
+}
+
+// ─── Vacant positions ────────────────────────────────────────────────────────
+
+export function addVacantPosition(db: Database, v: Partial<VacantPosition>): VacantPosition {
+  const rec: VacantPosition = {
+    id: uid('vac'),
+    callsign: v.callsign || '',
+    rank: v.rank || '',
+    subdivision: v.subdivision || '',
+    status: v.status || 'Vacant',
+    notes: v.notes || '',
+  }
+  db.vacantPositions.push(rec)
+  return rec
+}
+
+// ─── helpers used by UI ──────────────────────────────────────────────────────
+
+export function parCounts(db: Database) {
+  const open = db.pars.filter((p) => ['submitted', 'under_review', 'info_requested', 'approved'].includes(p.status))
+  return {
+    total: db.pars.length,
+    pending: db.pars.filter((p) => ['submitted', 'under_review', 'info_requested'].includes(p.status)).length,
+    awaitingApproval: db.pars.filter((p) => p.status === 'approved').length,
+    completed: db.pars.filter((p) => p.status === 'completed').length,
+    open,
+  }
+}
+
+export { eventsFor }

@@ -1,0 +1,499 @@
+import { supabase, isDevelopmentMode } from './supabase'
+import {
+  Database,
+  Personnel,
+  Subdivision,
+  CareerEvent,
+  DisciplinaryRecord,
+  PersonnelDocument,
+  TrainingRecord,
+  CadetRecord,
+  PersonnelActionRequest,
+  VacantPosition,
+  AuditEntry,
+  emptyDatabase,
+} from '../types'
+import { buildSeedDatabase } from './seed'
+
+// ─── row mappers ─────────────────────────────────────────────────────────────
+
+const pRow = (p: Personnel) => ({
+  id: p.id,
+  kind: p.kind,
+  callsign: p.callsign,
+  full_name: p.fullName,
+  rank: p.rank,
+  position: p.position,
+  join_date: p.joinDate,
+  status: p.status,
+  discord_username: p.discord,
+  email: p.email,
+  phone: p.phone,
+  supervisor_id: p.supervisorId,
+  notes: p.notes,
+  source_notes: p.sourceNotes,
+  created_at: p.createdAt,
+  updated_at: p.updatedAt,
+})
+
+const pFrom = (r: any): Personnel => ({
+  id: r.id,
+  kind: r.kind,
+  callsign: r.callsign,
+  fullName: r.full_name,
+  rank: r.rank,
+  position: r.position || '',
+  joinDate: r.join_date,
+  status: r.status,
+  discord: r.discord_username || '',
+  email: r.email || '',
+  phone: r.phone || '',
+  supervisorId: r.supervisor_id,
+  notes: r.notes || '',
+  sourceNotes: r.source_notes || '',
+  createdAt: r.created_at,
+  updatedAt: r.updated_at,
+})
+
+const sRow = (s: Subdivision) => ({
+  id: s.id,
+  name: s.name,
+  description: s.description,
+  min_rank: s.minRank,
+  status: s.status,
+  established_on: s.establishedOn,
+  notes: s.notes,
+})
+
+const sFrom = (r: any): Subdivision => ({
+  id: r.id,
+  name: r.name,
+  description: r.description || '',
+  minRank: r.min_rank || '',
+  status: r.status || 'Active',
+  establishedOn: r.established_on,
+  notes: r.notes || '',
+  members: [],
+  leadership: [],
+})
+
+const mRow = (subId: string, m: Subdivision['members'][number]) => ({
+  subdivision_id: subId,
+  personnel_id: m.personnelId,
+  role: m.role,
+  started_on: m.startedOn,
+  ended_on: m.endedOn,
+  notes: m.notes,
+})
+
+const lRow = (subId: string, l: Subdivision['leadership'][number]) => ({
+  subdivision_id: subId,
+  personnel_id: l.personnelId,
+  title: l.title,
+  started_on: l.startedOn,
+  ended_on: l.endedOn,
+})
+
+const ceRow = (e: CareerEvent) => ({
+  id: e.id,
+  personnel_id: e.personnelId,
+  type: e.type,
+  event_date: e.date,
+  title: e.title,
+  description: e.description,
+  created_by: e.createdBy,
+  created_at: e.createdAt,
+})
+
+const ceFrom = (r: any): CareerEvent => ({
+  id: r.id,
+  personnelId: r.personnel_id,
+  type: r.type,
+  date: r.event_date,
+  title: r.title || '',
+  description: r.description || '',
+  createdBy: r.created_by,
+  createdAt: r.created_at,
+})
+
+const dRow = (d: DisciplinaryRecord) => ({
+  id: d.id,
+  personnel_id: d.personnelId,
+  record_number: d.recordNumber,
+  action_type: d.actionType,
+  severity: d.severity,
+  description: d.description,
+  issued_by: d.issuedBy,
+  issued_on: d.issuedOn,
+  status: d.status,
+  notes: d.notes,
+  appeal: d.appeal,
+  created_at: d.createdAt,
+})
+
+const dFrom = (r: any): DisciplinaryRecord => ({
+  id: r.id,
+  personnelId: r.personnel_id,
+  recordNumber: r.record_number,
+  actionType: r.action_type,
+  severity: r.severity,
+  description: r.description || '',
+  issuedBy: r.issued_by || '',
+  issuedOn: r.issued_on,
+  status: r.status,
+  notes: r.notes || '',
+  appeal: r.appeal || null,
+  createdAt: r.created_at,
+})
+
+const docRow = (d: PersonnelDocument) => ({
+  id: d.id,
+  personnel_id: d.personnelId,
+  name: d.name,
+  kind: d.kind,
+  size: d.size,
+  notes: d.notes,
+  uploaded_at: d.uploadedAt,
+})
+
+const docFrom = (r: any): PersonnelDocument => ({
+  id: r.id,
+  personnelId: r.personnel_id,
+  name: r.name,
+  kind: r.kind,
+  size: r.size || '—',
+  notes: r.notes || '',
+  uploadedAt: r.uploaded_at,
+})
+
+const trRow = (t: TrainingRecord) => ({
+  id: t.id,
+  cadet_id: t.cadetId,
+  instructor_id: t.instructorId,
+  training_date: t.date,
+  category: t.category,
+  result: t.result,
+  notes: t.notes,
+})
+
+const trFrom = (r: any): TrainingRecord => ({
+  id: r.id,
+  cadetId: r.cadet_id,
+  instructorId: r.instructor_id,
+  date: r.training_date,
+  category: r.category,
+  result: r.result || '',
+  notes: r.notes || '',
+})
+
+const crRow = (c: CadetRecord) => ({
+  id: c.id,
+  personnel_id: c.personnelId,
+  fto_id: c.ftoId,
+  started_on: c.startedOn,
+  progress: c.progress,
+  graduation_date: c.graduationDate,
+  graduated: c.graduated,
+})
+
+const crFrom = (r: any): CadetRecord => ({
+  id: r.id,
+  personnelId: r.personnel_id,
+  ftoId: r.fto_id,
+  startedOn: r.started_on,
+  progress: r.progress,
+  graduationDate: r.graduation_date,
+  graduated: r.graduated,
+})
+
+const parRow = (p: PersonnelActionRequest) => ({
+  id: p.id,
+  ref: p.ref,
+  type: p.type,
+  subject_id: p.subjectId,
+  requester_id: p.requesterId,
+  requester_name: p.requesterName,
+  status: p.status,
+  fields: p.fields,
+  reason: p.reason,
+  comments: p.comments,
+  submitted_at: p.submittedAt,
+  decided_at: p.decidedAt,
+  decided_by: p.decidedBy,
+  decision_note: p.decisionNote,
+  completed_at: p.completedAt,
+  created_at: p.createdAt,
+  updated_at: p.updatedAt,
+})
+
+const parFrom = (r: any): PersonnelActionRequest => ({
+  id: r.id,
+  ref: r.ref,
+  type: r.type,
+  subjectId: r.subject_id,
+  requesterId: r.requester_id,
+  requesterName: r.requester_name || '',
+  status: r.status,
+  fields: r.fields || {},
+  reason: r.reason || '',
+  comments: r.comments || '',
+  submittedAt: r.submitted_at,
+  decidedAt: r.decided_at,
+  decidedBy: r.decided_by,
+  decisionNote: r.decision_note || '',
+  approvals: [],
+  attachments: [],
+  completedAt: r.completed_at,
+  createdAt: r.created_at,
+  updatedAt: r.updated_at,
+})
+
+const apRow = (parId: string, a: PersonnelActionRequest['approvals'][number]) => ({
+  par_id: parId,
+  actor: a.by,
+  action: a.action,
+  note: a.note,
+  at: a.at,
+  level: a.level,
+})
+
+const atRow = (parId: string, a: PersonnelActionRequest['attachments'][number]) => ({
+  par_id: parId,
+  name: a.name,
+  size: a.size,
+  uploaded_at: a.uploadedAt,
+})
+
+const vacRow = (v: VacantPosition) => ({
+  id: v.id,
+  callsign: v.callsign,
+  rank: v.rank,
+  subdivision: v.subdivision,
+  status: v.status,
+  notes: v.notes,
+})
+
+const vacFrom = (r: any): VacantPosition => ({
+  id: r.id,
+  callsign: r.callsign || '',
+  rank: r.rank || '',
+  subdivision: r.subdivision || '',
+  status: r.status || 'Vacant',
+  notes: r.notes || '',
+})
+
+const audRow = (a: AuditEntry) => ({
+  id: a.id,
+  actor: a.actor,
+  action: a.action,
+  entity: a.entity,
+  entity_id: a.entityId,
+  summary: a.summary,
+  before: a.before,
+  after: a.after,
+  at: a.at,
+})
+
+const audFrom = (r: any): AuditEntry => ({
+  id: r.id,
+  actor: r.actor || '',
+  action: r.action,
+  entity: r.entity,
+  entityId: r.entity_id,
+  summary: r.summary || '',
+  before: r.before,
+  after: r.after,
+  at: r.at,
+})
+
+// ─── generic diff writer ─────────────────────────────────────────────────────
+
+async function diffWrite<T extends { id: string }>(
+  table: string,
+  before: T[],
+  after: T[],
+  toRow: (v: T) => object,
+  opts: { child?: boolean } = {}
+) {
+  const bMap = new Map(before.map((v) => [v.id, JSON.stringify(v)]))
+  const aMap = new Map(after.map((v) => [v.id, v]))
+  const removed = [...bMap.keys()].filter((id) => !aMap.has(id))
+  const upserts: T[] = []
+  for (const [id, v] of aMap) {
+    if (bMap.get(id) !== JSON.stringify(v)) upserts.push(v)
+  }
+  if (removed.length) {
+    await supabase.from(table).delete().in('id', removed)
+  }
+  if (upserts.length) {
+    const { error } = await supabase.from(table).upsert(upserts.map(toRow))
+    if (error) throw error
+  }
+  void opts
+}
+
+// subdivision children are keyed by subdivision_id, not id — handle separately
+async function syncSubdivisions(before: Subdivision[], after: Subdivision[]) {
+  const bMap = new Map(before.map((s) => [s.id, s]))
+  const aMap = new Map(after.map((s) => [s.id, s]))
+  const removed = [...bMap.keys()].filter((id) => !aMap.has(id))
+  const upserts: Subdivision[] = []
+  const changedChildren: string[] = []
+  for (const [id, s] of aMap) {
+    const b = bMap.get(id)
+    if (!b || JSON.stringify(b) !== JSON.stringify(s)) {
+      upserts.push(s)
+      changedChildren.push(id)
+    }
+  }
+  if (removed.length) {
+    // deleting subdivision cascades to memberships/leadership via FK
+    await supabase.from('subdivisions').delete().in('id', removed)
+  }
+  if (upserts.length) {
+    const { error } = await supabase.from('subdivisions').upsert(upserts.map(sRow))
+    if (error) throw error
+  }
+  // replace child rows for changed subdivisions
+  const allChanged = [...changedChildren, ...removed]
+  for (const subId of allChanged) {
+    await supabase.from('subdivision_memberships').delete().eq('subdivision_id', subId)
+    await supabase.from('subdivision_leadership').delete().eq('subdivision_id', subId)
+  }
+  const memberRows: object[] = []
+  const leaderRows: object[] = []
+  for (const s of after) {
+    if (!allChanged.includes(s.id)) continue
+    for (const m of s.members) memberRows.push({ id: `${s.id}:${m.personnelId}:${m.startedOn}`, ...mRow(s.id, m) })
+    for (const l of s.leadership) leaderRows.push({ id: `${s.id}:${l.personnelId}:${l.startedOn}`, ...lRow(s.id, l) })
+  }
+  if (memberRows.length) {
+    const { error } = await supabase.from('subdivision_memberships').upsert(memberRows)
+    if (error) throw error
+  }
+  if (leaderRows.length) {
+    const { error } = await supabase.from('subdivision_leadership').upsert(leaderRows)
+    if (error) throw error
+  }
+}
+
+async function syncParChildren(before: PersonnelActionRequest[], after: PersonnelActionRequest[]) {
+  const bMap = new Map(before.map((p) => [p.id, p]))
+  const changed: string[] = []
+  for (const p of after) {
+    const b = bMap.get(p.id)
+    if (!b || JSON.stringify({ ...b, approvals: [], attachments: [] }) !== JSON.stringify({ ...p, approvals: [], attachments: [] })
+      || JSON.stringify(b.approvals) !== JSON.stringify(p.approvals)
+      || JSON.stringify(b.attachments) !== JSON.stringify(p.attachments)) {
+      changed.push(p.id)
+    }
+  }
+  const removed = before.filter((p) => !after.find((a) => a.id === p.id)).map((p) => p.id)
+  for (const id of [...changed, ...removed]) {
+    await supabase.from('par_approvals').delete().eq('par_id', id)
+    await supabase.from('par_attachments').delete().eq('par_id', id)
+  }
+  const apRows: object[] = []
+  const atRows: object[] = []
+  for (const p of after) {
+    if (!changed.includes(p.id)) continue
+    p.approvals.forEach((a, i) => apRows.push({ id: `${p.id}-ap-${i}`, ...apRow(p.id, a) }))
+    p.attachments.forEach((a, i) => atRows.push({ id: `${p.id}-at-${i}`, ...atRow(p.id, a) }))
+  }
+  if (apRows.length) {
+    const { error } = await supabase.from('par_approvals').upsert(apRows)
+    if (error) throw error
+  }
+  if (atRows.length) {
+    const { error } = await supabase.from('par_attachments').upsert(atRows)
+    if (error) throw error
+  }
+}
+
+// ─── public API ──────────────────────────────────────────────────────────────
+
+export const supabaseStore = {
+  async load(): Promise<Database | null> {
+    if (isDevelopmentMode) return null
+    const db = emptyDatabase()
+
+    const [
+      personnel, subdivisions, memberships, leadership, career, discipline,
+      documents, training, cadets, pars, approvals, attachments, vacant, audit, settings,
+    ] = await Promise.all([
+      supabase.from('personnel').select('*'),
+      supabase.from('subdivisions').select('*'),
+      supabase.from('subdivision_memberships').select('*'),
+      supabase.from('subdivision_leadership').select('*'),
+      supabase.from('career_events').select('*'),
+      supabase.from('disciplinary_records').select('*'),
+      supabase.from('personnel_documents').select('*'),
+      supabase.from('training_records').select('*'),
+      supabase.from('cadet_records').select('*'),
+      supabase.from('personnel_action_requests').select('*'),
+      supabase.from('par_approvals').select('*'),
+      supabase.from('par_attachments').select('*'),
+      supabase.from('vacant_positions').select('*'),
+      supabase.from('audit_logs').select('*').order('at', { ascending: false }).limit(2000),
+      supabase.from('system_settings').select('*'),
+    ])
+
+    for (const r of personnel.data || []) db.personnel.push(pFrom(r))
+    for (const r of subdivisions.data || []) db.subdivisions.push(sFrom(r))
+    for (const r of memberships.data || []) {
+      const s = db.subdivisions.find((x) => x.id === r.subdivision_id)
+      if (s) s.members.push({ personnelId: r.personnel_id, role: r.role || 'Member', startedOn: r.started_on, endedOn: r.ended_on, notes: r.notes || '' })
+    }
+    for (const r of leadership.data || []) {
+      const s = db.subdivisions.find((x) => x.id === r.subdivision_id)
+      if (s) s.leadership.push({ personnelId: r.personnel_id, title: r.title, startedOn: r.started_on, endedOn: r.ended_on })
+    }
+    for (const r of career.data || []) db.careerEvents.push(ceFrom(r))
+    for (const r of discipline.data || []) db.disciplinaryRecords.push(dFrom(r))
+    for (const r of documents.data || []) db.documents.push(docFrom(r))
+    for (const r of training.data || []) db.trainingRecords.push(trFrom(r))
+    for (const r of cadets.data || []) db.cadetRecords.push(crFrom(r))
+    for (const r of pars.data || []) db.pars.push(parFrom(r))
+    for (const r of approvals.data || []) {
+      const p = db.pars.find((x) => x.id === r.par_id)
+      if (p) p.approvals.push({ id: r.id, by: r.actor, action: r.action, note: r.note || '', at: r.at, level: r.level || 1 })
+    }
+    for (const r of attachments.data || []) {
+      const p = db.pars.find((x) => x.id === r.par_id)
+      if (p) p.attachments.push({ name: r.name, size: r.size || '—', uploadedAt: r.uploaded_at })
+    }
+    for (const r of vacant.data || []) db.vacantPositions.push(vacFrom(r))
+    for (const r of audit.data || []) db.audit.push(audFrom(r))
+
+    const settingsRow = (settings.data || [])[0]
+    if (settingsRow?.value) {
+      db.settings = { ...db.settings, ...settingsRow.value }
+      db.seq = { ...(settingsRow.value.seq || db.seq) }
+    } else {
+      const seed = buildSeedDatabase()
+      db.seq = seed.seq
+    }
+    return db
+  },
+
+  async persist(after: Database, before: Database) {
+    if (isDevelopmentMode) return
+
+    await diffWrite('personnel', before.personnel, after.personnel, pRow)
+    await syncSubdivisions(before.subdivisions, after.subdivisions)
+    await diffWrite('career_events', before.careerEvents, after.careerEvents, ceRow)
+    await diffWrite('disciplinary_records', before.disciplinaryRecords, after.disciplinaryRecords, dRow)
+    await diffWrite('personnel_documents', before.documents, after.documents, docRow)
+    await diffWrite('training_records', before.trainingRecords, after.trainingRecords, trRow)
+    await diffWrite('cadet_records', before.cadetRecords, after.cadetRecords, crRow)
+    await diffWrite('personnel_action_requests', before.pars, after.pars, parRow)
+    await syncParChildren(before.pars, after.pars)
+    await diffWrite('vacant_positions', before.vacantPositions, after.vacantPositions, vacRow)
+    await diffWrite('audit_logs', before.audit.slice(0, 2000), after.audit.slice(0, 2000), audRow)
+
+    const { error } = await supabase
+      .from('system_settings')
+      .upsert({ key: 'app', value: { ...after.settings, seq: after.seq } })
+    if (error) throw error
+  },
+}
