@@ -172,6 +172,6 @@ export default function Settings() {
 }
 
 function roleAtLeast(have: UserRole, need: UserRole) {
-  const rank: Record<UserRole, number> = { viewer: 0, supervisor: 1, command: 2, admin: 3 }
+  const rank: Record<UserRole, number> = { viewer: 0, supervisor: 1, high_command: 2, command: 3, admin: 4 }
   return rank[have] >= rank[need]
 }

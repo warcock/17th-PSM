@@ -76,7 +76,11 @@ export function updatePersonnel(db: Database, id: string, patch: Partial<Personn
 
 // ─── Career events ───────────────────────────────────────────────────────────
 
-export function addCareerEvent(db: Database, personnelId: string, type: CareerEventType, date: string, title: string, description: string, createdBy: string | null = null) {
+export function addCareerEvent(
+  db: Database, personnelId: string, type: CareerEventType, date: string,
+  title: string, description: string, createdBy: string | null = null,
+  extra?: { previousDetail?: string; newDetail?: string; authority?: string; parId?: string | null }
+) {
   db.careerEvents.push({
     id: uid('evt'),
     personnelId,
@@ -84,6 +88,10 @@ export function addCareerEvent(db: Database, personnelId: string, type: CareerEv
     date,
     title,
     description,
+    previousDetail: extra?.previousDetail || '',
+    newDetail: extra?.newDetail || '',
+    authority: extra?.authority || '',
+    parId: extra?.parId || null,
     createdBy,
     createdAt: nowISO(),
   })
@@ -354,9 +362,18 @@ export function completePar(db: Database, parId: string, actor: string): { ok: b
       break
     }
     case 'resignation': {
-      setStatus('Inactive')
-      addCareerEvent(db, p.id, 'resignation', f.effectiveDate || now, 'Resignation', par.reason, actor)
-      summary = `Marked ${p.fullName} as separated (resignation).`
+      setStatus('Resigned')
+      for (const s of db.subdivisions) {
+        for (const m of s.members) {
+          if (m.personnelId === p.id && !m.endedOn) m.endedOn = f.effectiveDate || now
+        }
+        for (const l of s.leadership) {
+          if (l.personnelId === p.id && !l.endedOn) l.endedOn = f.effectiveDate || now
+        }
+      }
+      addCareerEvent(db, p.id, 'resignation', f.effectiveDate || now, 'Resignation', par.reason, actor,
+        { authority: f.authority || '', parId: par.id })
+      summary = `Archived ${p.fullName} (resignation) — record preserved.`
       break
     }
     case 'promotion': {
@@ -380,9 +397,18 @@ export function completePar(db: Database, parId: string, actor: string): { ok: b
       break
     }
     case 'termination': {
-      setStatus('Inactive')
-      addCareerEvent(db, p.id, 'termination', now, 'Termination', par.reason, actor)
-      summary = `Terminated ${p.fullName} from service.`
+      setStatus('Terminated')
+      for (const s of db.subdivisions) {
+        for (const m of s.members) {
+          if (m.personnelId === p.id && !m.endedOn) m.endedOn = now
+        }
+        for (const l of s.leadership) {
+          if (l.personnelId === p.id && !l.endedOn) l.endedOn = now
+        }
+      }
+      addCareerEvent(db, p.id, 'termination', now, 'Termination', par.reason, actor,
+        { authority: f.authority || '', parId: par.id })
+      summary = `Terminated ${p.fullName} — record moved to the resigned archive.`
       break
     }
     default: {

@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useMemo, useState, useCallback, useRef } from 'react'
 import { Database, emptyDatabase } from '../types'
 import { buildSeedDatabase } from './seed'
-import { isDevelopmentMode } from './supabase'
+import { isDevelopmentMode, supabase } from './supabase'
 import { supabaseStore } from './supabaseStore'
 
 const STORAGE_KEY = 'sasp-pms-v2'
@@ -52,35 +52,38 @@ export function DatabaseProvider({ children }: { children: React.ReactNode }) {
   const dbRef = useRef<Database | null>(null)
   dbRef.current = db
 
-  useEffect(() => {
-    let cancelled = false
-    ;(async () => {
-      if (isDevelopmentMode) {
-        const local = loadLocal()
-        if (!cancelled) {
-          setDb(local)
-          setLoading(false)
-        }
-      } else {
-        try {
-          const remote = await supabaseStore.load()
-          if (!cancelled) {
-            setDb(remote ?? buildSeedDatabase())
-            setLoading(false)
-          }
-        } catch (e) {
-          console.error('Supabase load failed', e)
-          if (!cancelled) {
-            setDb(buildSeedDatabase())
-            setLoading(false)
-          }
-        }
-      }
-    })()
-    return () => {
-      cancelled = true
+  const load = useCallback(async () => {
+    setLoading(true)
+    if (isDevelopmentMode) {
+      setDb(loadLocal())
+      setLoading(false)
+      return
+    }
+    try {
+      const remote = await supabaseStore.load()
+      setDb(remote ?? buildSeedDatabase())
+    } catch (e) {
+      console.error('Supabase load failed', e)
+      setDb(buildSeedDatabase())
+    } finally {
+      setLoading(false)
     }
   }, [])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  // Reload remote data when the auth session changes (sign-in / sign-out)
+  useEffect(() => {
+    if (isDevelopmentMode || !supabase?.auth) return
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED') {
+        load()
+      }
+    })
+    return () => subscription.unsubscribe()
+  }, [load])
 
   // Synchronous, StrictMode-safe mutation: compute the next database outside
   // of setState updaters so side effects (id generation, persistence) run once.
@@ -116,10 +119,15 @@ export function DatabaseProvider({ children }: { children: React.ReactNode }) {
   )
 
   const reset = useCallback(() => {
+    const prev = dbRef.current ?? emptyDatabase()
     const fresh = buildSeedDatabase()
     dbRef.current = fresh
     setDb(fresh)
-    if (isDevelopmentMode) saveLocal(fresh)
+    if (isDevelopmentMode) {
+      saveLocal(fresh)
+    } else {
+      supabaseStore.persist(fresh, prev).catch((e) => console.error('Supabase seed persist failed', e))
+    }
   }, [])
 
   const value = useMemo<StoreContextValue>(

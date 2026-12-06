@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import gsap from 'gsap'
 import { useDatabase } from '../lib/store'
 import { useAuth } from '../contexts/AuthContext'
-import { PageHeader, StatusChip, SearchInput, Modal, Field, EmptyState } from '../components/ui'
+import { PageHeader, StatusChip, SearchInput, Modal, Field, EmptyState, ComboSelect, Select, ComboOption } from '../components/ui'
 import { Personnel, PersonnelStatus } from '../types'
 import { createPersonnel } from '../lib/actions'
 import { can } from '../types'
@@ -14,13 +14,6 @@ function jitter(seed: string, min: number, max: number) {
   let h = 0
   for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0
   return min + (h % 1000) / 1000 * (max - min)
-}
-
-const RANK_ORDER = ['Chief', 'Deputy Chief', 'Assistant Chief', 'Commander', 'Captain', 'Lieutenant', 'Sergeant', 'Corporal', 'Detective', 'Senior Trooper', 'Trooper II', 'Trooper', 'Officer']
-
-function rankSortIndex(rank: string) {
-  const i = RANK_ORDER.indexOf(rank)
-  return i === -1 ? 50 : i
 }
 
 // command bands — folders are grouped by rank structure
@@ -38,6 +31,16 @@ function bandIndex(rank: string) {
   return i === -1 ? BANDS.length : i // unknown ranks → trailing "Other" band
 }
 
+// badge-number ordering — numeric-aware so #101 sorts before #202
+function badgeCompare(a: Personnel, b: Personnel) {
+  const ac = a.callsign || ''
+  const bc = b.callsign || ''
+  if (!ac && !bc) return a.fullName.localeCompare(b.fullName)
+  if (!ac) return 1
+  if (!bc) return -1
+  return ac.localeCompare(bc, undefined, { numeric: true }) || a.fullName.localeCompare(b.fullName)
+}
+
 // ─── Folder card ─────────────────────────────────────────────────────────────
 
 function FolderCard({ p, subs }: { p: Personnel; subs: string }) {
@@ -47,7 +50,8 @@ function FolderCard({ p, subs }: { p: Personnel; subs: string }) {
     p.status === 'Active' ? 'bg-sage' :
     p.status === 'LOA' ? 'bg-amber' :
     p.status === 'Suspended' ? 'bg-brick' :
-    p.status === 'Cadet' ? 'bg-accent' : 'bg-muted'
+    p.status === 'Cadet' ? 'bg-accent' :
+    p.status === 'Resigned' || p.status === 'Terminated' ? 'bg-muted' : 'bg-muted'
 
   return (
     <Link
@@ -119,10 +123,15 @@ function VacantFolder({ rank, callsign, subdivision }: { rank: string; callsign:
 // ─── New personnel modal ─────────────────────────────────────────────────────
 
 function NewPersonnelModal({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated: (id: string) => void }) {
-  const { mutate } = useDatabase()
+  const { db, mutate } = useDatabase()
   const { userProfile } = useAuth()
   const [kind, setKind] = useState<'officer' | 'cadet'>('officer')
   const [form, setForm] = useState({ callsign: '', fullName: '', rank: '', position: '', joinDate: '', discord: '', status: 'Active' as PersonnelStatus, notes: '' })
+
+  const rankOptions: ComboOption[] = useMemo(
+    () => db ? [...new Set(db.personnel.map((p) => p.rank).filter(Boolean))].sort().map((r) => ({ value: r, label: r })) : [],
+    [db],
+  )
 
   const submit = () => {
     if (!form.fullName.trim()) return
@@ -164,15 +173,17 @@ function NewPersonnelModal({ open, onClose, onCreated }: { open: boolean; onClos
       <div className="grid grid-cols-2 gap-4">
         <Field label="Full name *"><input className="input" value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} placeholder="e.g. Jane Doe" /></Field>
         <Field label="Callsign / badge #"><input className="input" value={form.callsign} onChange={(e) => setForm({ ...form, callsign: e.target.value })} placeholder="e.g. 217" /></Field>
-        <Field label="Rank"><input className="input" value={form.rank} onChange={(e) => setForm({ ...form, rank: e.target.value })} placeholder="e.g. Officer" /></Field>
+        <Field label="Rank"><ComboSelect allowCustom options={rankOptions} value={form.rank} onChange={(v) => setForm({ ...form, rank: v })} placeholder="Type or pick a rank…" /></Field>
         <Field label="Position / assignment"><input className="input" value={form.position} onChange={(e) => setForm({ ...form, position: e.target.value })} /></Field>
         <Field label="Date joined"><input type="date" className="input" value={form.joinDate} onChange={(e) => setForm({ ...form, joinDate: e.target.value })} /></Field>
         <Field label="Discord"><input className="input" value={form.discord} onChange={(e) => setForm({ ...form, discord: e.target.value })} /></Field>
         {kind === 'officer' && (
           <Field label="Status">
-            <select className="input" value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as PersonnelStatus })}>
-              {['Active', 'LOA', 'Suspended', 'Inactive', 'Unknown'].map((s) => <option key={s}>{s}</option>)}
-            </select>
+            <Select
+              options={['Active', 'LOA', 'Suspended', 'Inactive', 'Unknown'].map((s) => ({ value: s, label: s }))}
+              value={form.status}
+              onChange={(v) => setForm({ ...form, status: v as PersonnelStatus })}
+            />
           </Field>
         )}
         <div className="col-span-2">
@@ -207,6 +218,8 @@ export default function PersonnelArchive() {
     if (!db) return { officers: [] as Personnel[], cadets: [] as Personnel[], bands: [] as { title: string; people: Personnel[] }[], vacant: [] as any[] }
     const q = query.toLowerCase()
     const match = (p: Personnel) => {
+      // Separated personnel live only in the Resigned Personnel archive.
+      if (p.status === 'Resigned' || p.status === 'Terminated') return false
       if (q && !(`${p.fullName} ${p.callsign} ${p.rank} ${p.discord} ${p.position}`.toLowerCase().includes(q))) return false
       if (rankFilter && p.rank !== rankFilter) return false
       if (statusFilter && p.status !== statusFilter) return false
@@ -218,7 +231,7 @@ export default function PersonnelArchive() {
     }
     const people = db.personnel.filter(match)
     const officers = people.filter((p) => p.kind === 'officer')
-    const cadets = people.filter((p) => p.kind === 'cadet').sort((a, b) => a.fullName.localeCompare(b.fullName))
+    const cadets = people.filter((p) => p.kind === 'cadet').sort(badgeCompare)
 
     // group officers into command bands, sorted within each band
     const buckets: Personnel[][] = BANDS.map(() => [])
@@ -231,11 +244,11 @@ export default function PersonnelArchive() {
     const bands = buckets
       .map((list, i) => ({
         title: BANDS[i].title,
-        people: list.sort((a, b) => rankSortIndex(a.rank) - rankSortIndex(b.rank) || a.fullName.localeCompare(b.fullName)),
+        people: list.sort(badgeCompare),
       }))
       .filter((b) => b.people.length > 0)
     if (other.length > 0) {
-      bands.push({ title: 'Other personnel', people: other.sort((a, b) => a.fullName.localeCompare(b.fullName)) })
+      bands.push({ title: 'Other personnel', people: other.sort(badgeCompare) })
     }
 
     return { officers, cadets, bands, vacant: db.vacantPositions }
@@ -306,18 +319,15 @@ export default function PersonnelArchive() {
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-3 mb-7">
         <SearchInput value={query} onChange={setQuery} placeholder="Search name, callsign, rank, Discord…" className="w-72" />
-        <select className="input w-auto" value={rankFilter} onChange={(e) => setRankFilter(e.target.value)}>
-          <option value="">All ranks</option>
-          {ranks.map((r) => <option key={r} value={r}>{r}</option>)}
-        </select>
-        <select className="input w-auto" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
-          <option value="">All statuses</option>
-          {statuses.map((s) => <option key={s} value={s}>{s}</option>)}
-        </select>
-        <select className="input w-auto" value={subFilter} onChange={(e) => setSubFilter(e.target.value)}>
-          <option value="">All subdivisions</option>
-          {db.subdivisions.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-        </select>
+        <ComboSelect className="w-44" placeholder="All ranks" options={ranks.map((r) => ({ value: r, label: r }))} value={rankFilter} onChange={setRankFilter} />
+        <Select className="w-44" placeholder="All statuses" options={statuses.map((s) => ({ value: s, label: s }))} value={statusFilter} onChange={setStatusFilter} />
+        <Select
+          className="w-52"
+          placeholder="All subdivisions"
+          options={db.subdivisions.map((s) => ({ value: s.id, label: s.name }))}
+          value={subFilter}
+          onChange={setSubFilter}
+        />
         <span className="text-[12px] text-muted ml-auto">
           {officers.length + cadets.length} files · {vacant.length} vacant billets
         </span>

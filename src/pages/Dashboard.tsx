@@ -6,92 +6,112 @@ import { PageHeader, StatusChip, SectionLabel, EmptyState } from '../components/
 import { formatDate, personById } from '../lib/seed'
 import { parCounts } from '../lib/actions'
 import { PAR_TYPE_LABELS, can } from '../types'
+import { useModuleTable } from '../lib/moduleDb'
+import type { TrooperHoursRow } from '../types/records'
 import { ArrowUpRight, ArrowRight } from 'lucide-react'
 
-// ─── Manual weekly hours — stored locally, resets each Monday ────────────────
-
-const HOURS_KEY = 'sasp-weekly-hours'
+// ─── Trooper weekly hours — logged by supervisors+, stored in Supabase ───────
 
 function currentWeekKey() {
   const d = new Date()
-  d.setDate(d.getDate() - ((d.getDay() + 6) % 7)) // Monday of this week
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7)) // Monday of this ISO week
   return d.toISOString().slice(0, 10)
 }
 
-function WeeklyHours({ activeCount }: { activeCount: number }) {
-  const [hours, setHours] = useState(() => {
-    try {
-      const raw = localStorage.getItem(HOURS_KEY)
-      if (!raw) return 0
-      const parsed = JSON.parse(raw)
-      return parsed.week === currentWeekKey() ? Number(parsed.hours) || 0 : 0
-    } catch {
-      return 0
-    }
-  })
+function entryMinutes(e: TrooperHoursRow) {
+  return (e.hours || 0) * 60 + (e.minutes || 0)
+}
 
-  const update = (v: number) => {
-    const n = Math.max(0, v)
-    setHours(n)
-    try { localStorage.setItem(HOURS_KEY, JSON.stringify({ week: currentWeekKey(), hours: n })) } catch { /* ignore */ }
+function fmtMinutes(total: number) {
+  const h = Math.floor(total / 60)
+  const m = total % 60
+  if (h === 0) return `${m}m`
+  return m ? `${h}h ${m}m` : `${h}h`
+}
+
+function fmtDay(iso: string) {
+  const d = new Date(iso)
+  return isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+}
+
+// ─── Searchable officer picker — type to filter, click or Enter to select ────
+
+interface OfficerOption {
+  id: string
+  fullName: string
+  rank: string
+  callsign: string
+}
+
+function OfficerPicker({
+  officers,
+  value,
+  onChange,
+}: {
+  officers: OfficerOption[]
+  value: string // personnel id
+  onChange: (id: string) => void
+}) {
+  const [query, setQuery] = useState('')
+  const [open, setOpen] = useState(false)
+  const selected = officers.find((o) => o.id === value)
+
+  const q = query.trim().toLowerCase()
+  const matches = q
+    ? officers.filter((o) =>
+        `${o.fullName} ${o.rank} ${o.callsign}`.toLowerCase().includes(q),
+      ).slice(0, 8)
+    : officers.slice(0, 8)
+
+  const choose = (id: string) => {
+    onChange(id)
+    setQuery('')
+    setOpen(false)
   }
 
   return (
-    <section className="card p-5">
-      <SectionLabel>Weekly hours</SectionLabel>
-      <div className="flex items-end gap-3 mt-1">
-        <input
-          type="number"
-          min={0}
-          step="0.5"
-          value={hours || ''}
-          onChange={(e) => update(parseFloat(e.target.value) || 0)}
-          placeholder="0"
-          className="w-36 bg-transparent border-b border-lineSoft focus:border-accent focus:outline-none font-serif text-[36px] font-semibold tabular-nums leading-none pb-1 text-ink"
-        />
-        <div className="pb-1.5">
-          <div className="text-[11px] font-semibold uppercase tracking-micro text-muted">hours logged</div>
-          {hours > 0 && (
-            <div className="text-[11px] text-muted/80 mt-0.5">≈ {(hours / Math.max(activeCount, 1)).toFixed(1)} hrs / active officer</div>
+    <div className="relative flex-1 min-w-0">
+      <input
+        className="input w-full"
+        placeholder={selected ? `${selected.fullName} (${selected.rank})` : 'Type a name…'}
+        value={open ? query : (selected ? `${selected.fullName} (${selected.rank})` : query)}
+        onFocus={() => { setOpen(true); setQuery('') }}
+        onBlur={() => setTimeout(() => setOpen(false), 150)}
+        onChange={(e) => { setQuery(e.target.value); setOpen(true) }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && matches.length === 1) choose(matches[0].id)
+          if (e.key === 'Escape') setOpen(false)
+        }}
+      />
+      {open && (
+        <ul className="absolute z-30 left-0 right-0 top-full mt-1 card !p-1 max-h-56 overflow-y-auto data-lenis-prevent overscroll-contain">
+          {matches.length === 0 && (
+            <li className="px-3 py-2 text-[12px] text-muted">No matching officers</li>
           )}
-        </div>
-      </div>
-      <p className="text-[11px] text-muted/80 mt-3">Entered manually — resets each Monday.</p>
-    </section>
+          {matches.map((o) => (
+            <li key={o.id} data-lenis-prevent>
+              <button
+                type="button"
+                className={`w-full text-left px-3 py-2 rounded-md text-[13px] hover:bg-ivory/70 transition-colors ${o.id === value ? 'text-accent font-medium' : 'text-ink'}`}
+                onMouseDown={(e) => { e.preventDefault(); choose(o.id) }}
+              >
+                {o.fullName}
+                <span className="text-muted"> · {o.rank}{o.callsign ? ` · #${o.callsign}` : ''}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   )
-}
-
-// ─── Trooper weekly activity — logged by supervisors+, resets each Monday ────
-
-const ACT_KEY = 'sasp-trooper-activity'
-const TROOPER_RANKS = ['Senior Trooper', 'Trooper II', 'Trooper', 'Officer']
-
-interface ActivityEntry {
-  id: string
-  personnelId: string
-  points: number
-  note: string
-  by: string
-  at: string
-}
-
-function loadActivity(): { week: string; entries: ActivityEntry[] } {
-  try {
-    const raw = localStorage.getItem(ACT_KEY)
-    if (!raw) return { week: currentWeekKey(), entries: [] }
-    const parsed = JSON.parse(raw)
-    return { week: parsed.week || currentWeekKey(), entries: Array.isArray(parsed.entries) ? parsed.entries : [] }
-  } catch {
-    return { week: currentWeekKey(), entries: [] }
-  }
 }
 
 export default function Dashboard() {
   const { db } = useDatabase()
   const { userProfile, role } = useAuth()
   const canLog = can(role, 'personnel.edit') // supervisors and above
-  const [activity, setActivity] = useState(loadActivity)
-  const [actForm, setActForm] = useState({ personnelId: '', points: '', note: '' })
+  const hoursTable = useModuleTable<TrooperHoursRow>('trooper_hours')
+  const [actForm, setActForm] = useState({ personnelId: '', hours: '', minutes: '', note: '' })
 
   const stats = useMemo(() => {
     if (!db) return null
@@ -134,38 +154,52 @@ export default function Dashboard() {
       .slice(0, 6)
   }, [db])
 
-  // weekly trooper activity (resets with the ISO week)
-  const weekEntries = activity.week === currentWeekKey() ? activity.entries : []
+  // entries for the current ISO week (week_start = Monday)
+  const weekEntries = useMemo(
+    () => hoursTable.rows.filter((r) => r.week_start === currentWeekKey()),
+    [hoursTable.rows],
+  )
 
   const eligibleTroopers = useMemo(() => {
     if (!db) return []
-    return db.personnel.filter((p) => p.kind === 'officer' && TROOPER_RANKS.includes(p.rank))
+    return db.personnel.filter((p) => p.kind === 'officer' && p.status === 'Active')
   }, [db])
 
   const topTroopers = useMemo(() => {
-    const totals = new Map<string, number>()
-    for (const e of weekEntries) totals.set(e.personnelId, (totals.get(e.personnelId) || 0) + e.points)
+    const byPid = new Map<string, TrooperHoursRow[]>()
+    for (const e of weekEntries) {
+      const list = byPid.get(e.personnel_id) || []
+      list.push(e)
+      byPid.set(e.personnel_id, list)
+    }
     return eligibleTroopers
-      .map((p) => ({ p, points: totals.get(p.id) || 0 }))
-      .sort((a, b) => b.points - a.points || a.p.fullName.localeCompare(b.p.fullName))
+      .map((p) => {
+        const entries = byPid.get(p.id) || []
+        const minutes = entries.reduce((s, e) => s + entryMinutes(e), 0)
+        const last = entries.reduce<TrooperHoursRow | null>((a, b) => (!(a?.created_at) || (b.created_at || '') > (a.created_at || '') ? b : a), null)
+        return { p, minutes, last }
+      })
+      .sort((a, b) => b.minutes - a.minutes || a.p.fullName.localeCompare(b.p.fullName))
       .slice(0, 5)
   }, [eligibleTroopers, weekEntries])
 
-  const logActivity = () => {
-    const points = parseFloat(actForm.points)
-    if (!actForm.personnelId || !(points > 0)) return
-    const entry: ActivityEntry = {
-      id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
-      personnelId: actForm.personnelId,
-      points,
-      note: actForm.note.trim(),
-      by: userProfile?.display_name || 'Supervisor',
-      at: new Date().toISOString(),
+  const logActivity = async () => {
+    const h = Math.max(0, Math.floor(parseFloat(actForm.hours) || 0))
+    const m = Math.min(59, Math.max(0, Math.floor(parseFloat(actForm.minutes) || 0)))
+    if (!actForm.personnelId || (h === 0 && m === 0)) return
+    try {
+      await hoursTable.insert({
+        personnel_id: actForm.personnelId,
+        week_start: currentWeekKey(),
+        hours: h,
+        minutes: m,
+        note: actForm.note.trim(),
+        logged_by: userProfile?.display_name || 'Supervisor',
+      })
+      setActForm({ personnelId: '', hours: '', minutes: '', note: '' })
+    } catch {
+      // RLS denial or network error — leave the form as-is
     }
-    const next = { week: currentWeekKey(), entries: [...weekEntries, entry] }
-    setActivity(next)
-    try { localStorage.setItem(ACT_KEY, JSON.stringify(next)) } catch { /* ignore */ }
-    setActForm({ personnelId: '', points: '', note: '' })
   }
 
   const recentDiscipline = useMemo(() => {
@@ -299,7 +333,7 @@ export default function Dashboard() {
                   <div className="min-w-0 flex-1">
                     <div className="text-[13.5px] font-medium text-ink truncate">{p.fullName}</div>
                     <div className="text-[11.5px] text-muted truncate">
-                      {p.rank || '—'}{p.callsign ? ` · #${p.callsign}` : ''} · since {since ? formatDate(since) : '—'}
+                      {[p.rank, p.callsign ? `#${p.callsign}` : '', since ? `since ${formatDate(since)}` : ''].filter(Boolean).join(' · ')}
                     </div>
                   </div>
                   <div className="text-right shrink-0">
@@ -311,9 +345,6 @@ export default function Dashboard() {
             </div>
           </section>
 
-          {/* Manual weekly hours */}
-          <WeeklyHours activeCount={stats.active.length} />
-
           {/* Top troopers this week */}
           <section className="card p-5">
             <SectionLabel right={
@@ -321,10 +352,10 @@ export default function Dashboard() {
                 Week of {formatDate(currentWeekKey())}
               </span>
             }>
-              Top troopers
+              Top troopers — hours this week
             </SectionLabel>
             <ol className="divide-y divide-lineSoft/60">
-              {topTroopers.map(({ p, points }, i) => (
+              {topTroopers.map(({ p, minutes, last }, i) => (
                 <li key={p.id}>
                   <Link to={`/personnel/${p.id}`} className="flex items-center gap-3 py-2.5 hover:bg-ivory/40 -mx-2 px-2 rounded-md transition-colors">
                     <span className={`font-serif text-[20px] font-semibold w-7 text-center tabular-nums ${i === 0 ? 'text-amber' : i < 3 ? 'text-ink' : 'text-muted'}`}>
@@ -332,45 +363,52 @@ export default function Dashboard() {
                     </span>
                     <div className="min-w-0 flex-1">
                       <div className="text-[13.5px] font-medium text-ink truncate">{p.fullName}</div>
-                      <div className="text-[11px] font-mono uppercase tracking-micro text-muted">{p.rank || 'Trooper'}{p.callsign ? ` · #${p.callsign}` : ''}</div>
+                      <div className="text-[11px] font-mono uppercase tracking-micro text-muted">
+                        {[p.rank || 'Trooper', p.callsign ? `#${p.callsign}` : '', last ? `last +${fmtMinutes(entryMinutes(last))} ${last.created_at ? fmtDay(last.created_at) : ''}`.trim() : ''].filter(Boolean).join(' · ')}
+                      </div>
                     </div>
-                    <span className="font-serif text-[20px] font-semibold tabular-nums text-ink">{points}</span>
-                    <span className="text-[9.5px] font-semibold uppercase tracking-micro text-muted w-8 text-right">pts</span>
+                    <span className="font-serif text-[20px] font-semibold tabular-nums text-ink">{fmtMinutes(minutes)}</span>
+                    <span className="text-[9.5px] font-semibold uppercase tracking-micro text-muted w-8 text-right">total</span>
                   </Link>
                 </li>
               ))}
             </ol>
             {weekEntries.length === 0 && (
-              <p className="text-[12px] text-muted mt-3">No activity logged this week yet.</p>
+              <p className="text-[12px] text-muted mt-3">No hours logged this week yet.</p>
             )}
 
             {canLog && (
               <div className="mt-4 pt-4 border-t border-lineSoft/70 space-y-2.5">
-                <div className="eyebrow">Log activity — Sgt and above</div>
+                <div className="eyebrow">Log hours — Sgt and above</div>
                 <div className="flex gap-2">
-                  <select
-                    className="input flex-1 min-w-0"
+                  <OfficerPicker
+                    officers={eligibleTroopers}
                     value={actForm.personnelId}
-                    onChange={(e) => setActForm({ ...actForm, personnelId: e.target.value })}
-                  >
-                    <option value="">Select trooper…</option>
-                    {eligibleTroopers.map((p) => (
-                      <option key={p.id} value={p.id}>{p.fullName} — {p.rank}</option>
-                    ))}
-                  </select>
-                  <input
-                    type="number" min={1} step="1" placeholder="Pts"
-                    className="input w-20"
-                    value={actForm.points}
-                    onChange={(e) => setActForm({ ...actForm, points: e.target.value })}
+                    onChange={(id) => setActForm({ ...actForm, personnelId: id })}
                   />
-                  <button className="btn-ghost btn-sm shrink-0" onClick={logActivity} disabled={!actForm.personnelId || !(parseFloat(actForm.points) > 0)}>
+                  <input
+                    type="number" min={0} step={1} placeholder="Hrs"
+                    className="input w-16"
+                    value={actForm.hours}
+                    onChange={(e) => setActForm({ ...actForm, hours: e.target.value })}
+                  />
+                  <input
+                    type="number" min={0} max={59} step={1} placeholder="Min"
+                    className="input w-16"
+                    value={actForm.minutes}
+                    onChange={(e) => setActForm({ ...actForm, minutes: e.target.value })}
+                  />
+                  <button
+                    className="btn-ghost btn-sm shrink-0"
+                    onClick={logActivity}
+                    disabled={!actForm.personnelId || !((parseInt(actForm.hours) || 0) > 0 || (parseInt(actForm.minutes) || 0) > 0)}
+                  >
                     Log
                   </button>
                 </div>
                 <input
                   className="input"
-                  placeholder="Activity note (optional) — e.g. Served warrant, training qualification…"
+                  placeholder="Note (optional) — e.g. Patrol shift, warrant service, training…"
                   value={actForm.note}
                   onChange={(e) => setActForm({ ...actForm, note: e.target.value })}
                 />

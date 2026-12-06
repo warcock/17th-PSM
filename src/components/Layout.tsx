@@ -1,35 +1,91 @@
 import { Outlet, Link, useLocation } from 'react-router-dom'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Lenis from 'lenis'
 import { useAuth } from '../contexts/AuthContext'
 import { isDark, setTheme } from '../lib/theme'
-import { Sun, Moon } from 'lucide-react'
+import { usePermissions } from '../lib/permissions'
+import { Sun, Moon, ChevronDown } from 'lucide-react'
 import { useDatabase } from '../lib/store'
 import {
   ShieldCheck, FolderOpen, FileSignature, GraduationCap, Network,
   Scale, History, ScrollText, Settings, LogOut, Landmark,
+  ClipboardList, Users, Ban, ClipboardCheck, ListChecks, FileText,
+  BookOpen, Link2, Archive, KeyRound,
 } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 
-const navigation = [
-  { name: 'Overview', href: '/', icon: ShieldCheck, section: 'Command' },
-  { name: 'Personnel Files', href: '/personnel', icon: FolderOpen, section: 'Archive' },
-  { name: 'Action Requests', href: '/pars', icon: FileSignature, section: 'Archive' },
-  { name: 'Cadet Program', href: '/cadets', icon: GraduationCap, section: 'Archive' },
-  { name: 'Subdivisions', href: '/subdivisions', icon: Network, section: 'Organization' },
-  { name: 'Disciplinary Register', href: '/discipline', icon: Scale, section: 'Organization' },
-  { name: 'Career Activity', href: '/career', icon: History, section: 'Organization' },
-  { name: 'Audit Log', href: '/audit', icon: ScrollText, section: 'System' },
-  { name: 'Settings', href: '/settings', icon: Settings, section: 'System' },
+interface NavItem {
+  name: string
+  href: string
+  icon: LucideIcon
+  perm: string
+}
+
+interface NavGroup {
+  name: string
+  items: NavItem[]
+}
+
+const navigation: NavGroup[] = [
+  {
+    name: 'Command',
+    items: [
+      { name: 'Overview', href: '/', icon: ShieldCheck, perm: 'dashboard.view' },
+      { name: 'Personnel Files', href: '/personnel', icon: FolderOpen, perm: 'personnel.view' },
+      { name: 'PAR Management', href: '/pars', icon: FileSignature, perm: 'par.submit' },
+    ],
+  },
+  {
+    name: 'Recruitment',
+    items: [
+      { name: 'Applications', href: '/applications', icon: ClipboardList, perm: 'applications.view' },
+      { name: 'Trainee List', href: '/trainees', icon: Users, perm: 'trainees.view' },
+      { name: 'Blacklist', href: '/blacklist', icon: Ban, perm: 'blacklist.view' },
+    ],
+  },
+  {
+    name: 'Training',
+    items: [
+      { name: 'Cadets', href: '/cadets', icon: GraduationCap, perm: 'cadets.manage' },
+      { name: 'FTO Reports', href: '/fto-reports', icon: ClipboardCheck, perm: 'fto.reports.view' },
+      { name: 'FTO Checklists', href: '/fto-checklists', icon: ListChecks, perm: 'fto.checklists.view' },
+      { name: 'Practice Tests', href: '/practice-tests', icon: FileText, perm: 'practice_tests.view' },
+    ],
+  },
+  {
+    name: 'Department',
+    items: [
+      { name: 'Subdivisions', href: '/subdivisions', icon: Network, perm: 'subdivisions.view' },
+      { name: 'Trooper SOPs', href: '/sops', icon: BookOpen, perm: 'sops.view' },
+      { name: 'Resource Guide', href: '/resources', icon: Link2, perm: 'resources.view' },
+      { name: 'Disciplinary Register', href: '/discipline', icon: Scale, perm: 'discipline.view' },
+      { name: 'Career Activity', href: '/career', icon: History, perm: 'career.view' },
+    ],
+  },
+  {
+    name: 'Archives',
+    items: [
+      { name: 'Resigned Personnel', href: '/resigned', icon: Archive, perm: 'resigned.view' },
+    ],
+  },
+  {
+    name: 'Administration',
+    items: [
+      { name: 'Audit Log', href: '/audit', icon: ScrollText, perm: 'audit.view' },
+      { name: 'Permissions', href: '/permissions', icon: KeyRound, perm: 'permissions.manage' },
+      { name: 'System Settings', href: '/settings', icon: Settings, perm: 'settings.manage' },
+    ],
+  },
 ]
-
-const sections = ['Command', 'Archive', 'Organization', 'System']
 
 export default function Layout() {
   const location = useLocation()
-  const { userProfile, role, signOut, isDevelopment } = useAuth()
+  const { userProfile, role, signOut, isDevelopment, personnelId } = useAuth()
   const { db } = useDatabase()
+  const { can } = usePermissions()
 
   const pendingPars = db?.pars.filter((p) => ['submitted', 'under_review', 'info_requested'].includes(p.status)).length ?? 0
+  const myRank = personnelId ? db?.personnel.find((p) => p.id === personnelId)?.rank : null
 
   // Theme state — class is applied to <html>; persisted in localStorage.
   const [dark, setDark] = useState(isDark)
@@ -52,7 +108,27 @@ export default function Layout() {
   const isActive = (href: string) =>
     href === '/' ? location.pathname === '/' : location.pathname.startsWith(href)
 
-  const current = navigation.find((n) => isActive(n.href))
+  // Permission-filtered groups; empty groups are hidden entirely.
+  const visibleGroups = useMemo(
+    () =>
+      navigation
+        .map((g) => ({ ...g, items: g.items.filter((i) => can(i.perm)) }))
+        .filter((g) => g.items.length > 0),
+    [can]
+  )
+
+  // Collapsible groups — open by default; the group containing the active
+  // route is forced open on navigation.
+  const [closed, setClosed] = useState<Record<string, boolean>>({})
+  useEffect(() => {
+    const active = visibleGroups.find((g) => g.items.some((i) => isActive(i.href)))
+    if (active) setClosed((c) => (c[active.name] ? { ...c, [active.name]: false } : c))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname, visibleGroups])
+  const isGroupOpen = (name: string) => !closed[name]
+  const toggleGroup = (name: string) => setClosed((c) => ({ ...c, [name]: !closed[name] }))
+
+  const current = navigation.flatMap((g) => g.items).find((n) => isActive(n.href))
 
   const initials = (userProfile?.display_name || 'S')
     .split(' ').map((n: string) => n[0]).slice(0, 2).join('').toUpperCase()
@@ -80,37 +156,56 @@ export default function Layout() {
           </div>
         </div>
 
-        {/* Nav */}
-        <nav className="flex-1 overflow-y-auto px-3 pb-4">
-          {sections.map((section) => (
-            <div key={section} className="mt-4 first:mt-1">
-              <div className="eyebrow px-2.5 mb-1.5">{section}</div>
-              {navigation.filter((n) => n.section === section).map((item) => (
-                <Link
-                  key={item.name}
-                  to={item.href}
-                  className={`group flex items-center gap-2.5 rounded-lg px-2.5 py-[7px] mb-0.5 text-[13px] font-medium transition-colors relative ${
-                    isActive(item.href)
-                      ? 'bg-surface text-ink shadow-sm border border-lineSoft'
-                      : 'text-inkSoft hover:text-ink hover:bg-surface/60 border border-transparent'
-                  }`}
+        {/* Nav — data-lenis-prevent keeps Lenis from hijacking wheel events
+            inside this nested scroller */}
+        <nav data-lenis-prevent className="flex-1 overflow-y-auto px-3 pb-4 overscroll-contain">
+          {visibleGroups.map((group) => {
+            const open = isGroupOpen(group.name)
+            return (
+              <div key={group.name} className="mt-4 first:mt-1">
+                <button
+                  onClick={() => toggleGroup(group.name)}
+                  className="eyebrow px-2.5 mb-1.5 w-full flex items-center justify-between hover:text-ink transition-colors"
                 >
-                  {isActive(item.href) && (
-                    <span className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 rounded-r bg-accent" />
-                  )}
-                  <item.icon size={15} className={isActive(item.href) ? 'text-accent' : 'text-muted group-hover:text-inkSoft'} />
-                  <span className="flex-1">{item.name}</span>
-                  {item.href === '/pars' && pendingPars > 0 && (
-                    <span className="chip bg-amberSoft text-amber">{pendingPars}</span>
-                  )}
-                </Link>
-              ))}
-            </div>
-          ))}
+                  <span>{group.name}</span>
+                  <ChevronDown size={11} className={`transition-transform ${open ? '' : '-rotate-90'}`} />
+                </button>
+                {open && group.items.map((item) => (
+                  <Link
+                    key={item.name}
+                    to={item.href}
+                    className={`group flex items-center gap-2.5 rounded-lg px-2.5 py-[7px] mb-0.5 text-[13px] font-medium transition-colors relative ${
+                      isActive(item.href)
+                        ? 'bg-surface text-ink shadow-sm border border-lineSoft'
+                        : 'text-inkSoft hover:text-ink hover:bg-surface/60 border border-transparent'
+                    }`}
+                  >
+                    {isActive(item.href) && (
+                      <span className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 rounded-r bg-accent" />
+                    )}
+                    <item.icon size={15} className={isActive(item.href) ? 'text-accent' : 'text-muted group-hover:text-inkSoft'} />
+                    <span className="flex-1">{item.name}</span>
+                    {item.href === '/pars' && pendingPars > 0 && (
+                      <span className="chip bg-amberSoft text-amber">{pendingPars}</span>
+                    )}
+                  </Link>
+                ))}
+              </div>
+            )
+          })}
         </nav>
 
         {/* Footer */}
         <div className="border-t border-line px-5 py-4">
+          {personnelId && (
+            <Link
+              to={`/personnel/${personnelId}`}
+              className="flex items-center gap-2 rounded-lg px-2.5 py-2 mb-3 text-[12.5px] font-medium text-inkSoft hover:text-ink hover:bg-surface/70 border border-lineSoft transition-colors"
+            >
+              <FolderOpen size={14} className="text-accent" />
+              My personnel file
+            </Link>
+          )}
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-full bg-navy text-paper text-[11px] font-bold flex items-center justify-center">
               {initials}
@@ -118,7 +213,7 @@ export default function Layout() {
             <div className="min-w-0">
               <div className="text-[12.5px] font-semibold truncate">{userProfile?.display_name || 'User'}</div>
               <div className="text-[10px] uppercase tracking-micro text-muted">
-                {isDevelopment ? 'Demo · Admin' : role}
+                {isDevelopment ? 'Demo · Admin' : (myRank || role)}
               </div>
             </div>
             <button onClick={signOut} className="ml-auto p-1.5 text-muted hover:text-brick transition-colors" title="Sign out">
@@ -151,9 +246,11 @@ export default function Layout() {
                   DEMO MODE — local data
                 </span>
               )}
-              <span className="chip bg-accentSoft text-accent border border-accent/15">
-                {isDevelopment ? 'Administrator' : role}
-              </span>
+              {myRank && (
+                <span className="chip bg-navyDeep text-paper border border-navyDeep/30 hidden sm:inline-flex" title="Your rank">
+                  {myRank}
+                </span>
+              )}
             </div>
           </div>
         </header>

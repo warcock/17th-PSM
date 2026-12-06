@@ -4,6 +4,7 @@ import { useDatabase } from '../lib/store'
 import { useAuth } from '../contexts/AuthContext'
 import { personById, formatDate } from '../lib/seed'
 import { parTransition, completePar } from '../lib/actions'
+import { insertModuleRow } from '../lib/moduleDb'
 import {
   PAR_TYPE_LABELS, can, ELEVATED_PAR_TYPES,
 } from '../types'
@@ -57,6 +58,43 @@ export default function ParDetail() {
     let result = { ok: false, message: 'Failed' }
     mutate((d) => { result = completePar(d, par.id, actor) },
       { actor, action: 'par.complete', entity: 'pars', entityId: par.id, summary: `${par.ref} completed` })
+    // Approved LOA PARs materialise into the officer's LOA history.
+    if (result.ok && par.type === 'loa') {
+      void insertModuleRow('personnel_loa_history', {
+        id: crypto.randomUUID(),
+        personnel_id: par.subjectId,
+        par_id: par.id,
+        request_date: (par.submittedAt || par.createdAt || new Date().toISOString()).slice(0, 10),
+        start_date: par.fields.startDate || null,
+        expected_return: par.fields.returnDate || null,
+        actual_return: null,
+        reason: par.reason || par.fields.reason || '',
+        approved_by: actor,
+        status: 'approved',
+        notes: '',
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      }).catch((e) => console.error('LOA history write failed', e))
+    }
+    // Completed resignation/termination PARs archive the officer.
+    if (result.ok && (par.type === 'resignation' || par.type === 'termination')) {
+      const sepType = par.type as 'resignation' | 'termination'
+      const sepDate = (par.fields.effectiveDate || par.completedAt || new Date().toISOString()).slice(0, 10)
+      void insertModuleRow('separation_events', {
+        id: crypto.randomUUID(),
+        personnel_id: par.subjectId,
+        type: sepType,
+        separated_on: sepDate,
+        reason: par.reason || par.fields.details || '',
+        par_id: par.id,
+        authority: par.fields.authority || actor,
+        reinstated_on: null,
+        reinstated_by: '',
+        notes: '',
+        created_by: null,
+        created_at: new Date().toISOString(),
+      }).catch((e) => console.error('Separation event write failed', e))
+    }
     setActionModal(null)
     setToast(result.ok ? result.message : result.message)
     setTimeout(() => setToast(''), 5000)
@@ -264,10 +302,10 @@ export default function ParDetail() {
             <div className="rounded-lg bg-ivory/60 border border-lineSoft px-4 py-3 text-[12.5px] text-inkSoft">
               {par.type === 'loa' && '→ Status set to LOA; leave + return events recorded.'}
               {par.type === 'transfer' && '→ Subdivision memberships ended; added to destination.'}
-              {par.type === 'resignation' && '→ Status set to Inactive; resignation event recorded.'}
+              {par.type === 'resignation' && '→ Status set to Resigned; record moves to the archive (preserved, not deleted).'}
               {par.type === 'promotion' && '→ Rank updated; promotion event recorded.'}
               {par.type === 'demotion' && '→ Rank updated; demotion event recorded.'}
-              {par.type === 'termination' && '→ Status set to Inactive; termination event recorded.'}
+              {par.type === 'termination' && '→ Status set to Terminated; record moves to the archive (preserved, not deleted).'}
               {par.type === 'other' && '→ Completion event recorded on the career timeline.'}
             </div>
             <div className="flex justify-end gap-2">

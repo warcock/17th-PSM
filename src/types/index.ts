@@ -8,6 +8,8 @@ export type PersonnelStatus =
   | 'Inactive'
   | 'Cadet'
   | 'Graduated'
+  | 'Resigned'
+  | 'Terminated'
   | 'Unknown'
 
 export type Severity = 'Minor' | 'Moderate' | 'Major' | 'Critical'
@@ -32,7 +34,7 @@ export type ParStatus =
   | 'withdrawn'
   | 'completed'
 
-export type UserRole = 'viewer' | 'supervisor' | 'command' | 'admin'
+export type UserRole = 'viewer' | 'supervisor' | 'high_command' | 'command' | 'admin'
 
 // ─── Core records ────────────────────────────────────────────────────────────
 
@@ -84,10 +86,15 @@ export interface Subdivision {
 
 export type CareerEventType =
   | 'appointment'
+  | 'academy_enrollment'
+  | 'academy_graduation'
+  | 'academy_failed'
   | 'promotion'
   | 'demotion'
   | 'transfer'
   | 'subdivision_appointment'
+  | 'subdivision_joined'
+  | 'subdivision_departed'
   | 'leadership_appointment'
   | 'leave'
   | 'return'
@@ -104,6 +111,10 @@ export interface CareerEvent {
   date: string // ISO
   title: string
   description: string
+  previousDetail?: string // previous rank or assignment, where applicable
+  newDetail?: string      // new rank or assignment, where applicable
+  authority?: string      // issuing / approving authority
+  parId?: string | null   // related PAR reference
   createdBy: string | null
   createdAt: string
 }
@@ -247,7 +258,8 @@ export interface Database {
 export const ROLE_LABELS: Record<UserRole, string> = {
   viewer: 'Viewer',
   supervisor: 'Supervisor',
-  command: 'High Command',
+  high_command: 'High Command',
+  command: 'Lead Command',
   admin: 'Administrator',
 }
 
@@ -273,14 +285,19 @@ export const PAR_STATUS_LABELS: Record<ParStatus, string> = {
 }
 
 export const CAREER_EVENT_LABELS: Record<CareerEventType, string> = {
-  appointment: 'Appointment',
+  appointment: 'Joined SASP',
+  academy_enrollment: 'Academy enrollment',
+  academy_graduation: 'Academy graduation',
+  academy_failed: 'Academy failure',
   promotion: 'Promotion',
   demotion: 'Demotion',
   transfer: 'Transfer',
-  subdivision_appointment: 'Subdivision Appointment',
-  leadership_appointment: 'Leadership Appointment',
-  leave: 'Leave of Absence',
-  return: 'Return from Leave',
+  subdivision_appointment: 'Subdivision appointment',
+  subdivision_joined: 'Joined subdivision',
+  subdivision_departed: 'Left subdivision',
+  leadership_appointment: 'Leadership appointment',
+  leave: 'Leave of absence',
+  return: 'Return from leave',
   resignation: 'Resignation',
   termination: 'Termination',
   suspension: 'Suspension',
@@ -292,17 +309,17 @@ export const CAREER_EVENT_LABELS: Record<CareerEventType, string> = {
 export const ELEVATED_PAR_TYPES: ParType[] = ['promotion', 'demotion', 'termination']
 
 export function can(role: UserRole, action: string): boolean {
-  const rank: Record<UserRole, number> = { viewer: 0, supervisor: 1, command: 2, admin: 3 }
+  const rank: Record<UserRole, number> = { viewer: 0, supervisor: 1, high_command: 2, command: 3, admin: 4 }
   const need: Record<string, UserRole> = {
     'personnel.view': 'viewer',
     'personnel.edit': 'supervisor',
     'discipline.view': 'supervisor',
     'discipline.manage': 'supervisor',
     'par.submit': 'supervisor',
-    'par.review': 'command',
-    'par.approve': 'command',
-    'par.complete': 'command',
-    'subdivisions.manage': 'command',
+    'par.review': 'high_command',
+    'par.approve': 'high_command',
+    'par.complete': 'high_command',
+    'subdivisions.manage': 'high_command',
     'ranks.manage': 'admin',
     'settings.manage': 'admin',
     'audit.view': 'supervisor',

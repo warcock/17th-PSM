@@ -14,20 +14,30 @@ import {
 } from '../lib/actions'
 import {
   Personnel, CareerEventType, CAREER_EVENT_LABELS, PAR_TYPE_LABELS, ParType,
-  Subdivision, can, ROLE_LABELS,
+  Subdivision, ROLE_LABELS,
 } from '../types'
-import { StatusChip, Field, Modal, Drawer, EmptyState, DefRow } from '../components/ui'
+import { usePermissions } from '../lib/permissions'
+import { checkPersonnelAccess, insertModuleRow } from '../lib/moduleDb'
+import { supabase, isDevelopmentMode } from '../lib/supabase'
+import {
+  CertificationsSection, PerformanceSection, LoaSection, HrNotesSection, AccessGrantsPanel,
+} from '../components/dossierSections'
+import { StatusChip, Field, Modal, Drawer, EmptyState, DefRow, Select, ComboOption } from '../components/ui'
 import {
   ArrowLeft, Pencil, Plus, FileText, GraduationCap, Network, Scale,
-  History, Stamp, ShieldCheck, Paperclip,
+  History, Stamp, ShieldCheck, Paperclip, Award, Star, Umbrella, Lock, UserX,
 } from 'lucide-react'
 
 type Section = 'overview' | 'career' | 'organization' | 'discipline' | 'documents' | 'pars' | 'cadet'
+  | 'certifications' | 'performance' | 'loa' | 'hr'
 
 const SECTIONS: Array<{ id: Section; label: string; icon: any }> = [
   { id: 'overview', label: 'Personal record', icon: ShieldCheck },
+  { id: 'certifications', label: 'Certifications', icon: Award },
+  { id: 'performance', label: 'Performance & PARs', icon: Star },
+  { id: 'loa', label: 'Leave history', icon: Umbrella },
   { id: 'organization', label: 'Assignment & units', icon: Network },
-  { id: 'career', label: 'Career history', icon: History },
+  { id: 'career', label: 'Employee history', icon: History },
   { id: 'discipline', label: 'Disciplinary record', icon: Scale },
   { id: 'documents', label: 'Documents', icon: FileText },
   { id: 'pars', label: 'Action requests', icon: Stamp },
@@ -48,7 +58,7 @@ function Avatar({ name, size = 64 }: { name: string; size?: number }) {
 }
 
 function TimelineEvent({ e, db }: { e: ReturnType<typeof eventsFor>[number]; db: any }) {
-  void db
+  const par = e.parId ? db?.pars.find((x: any) => x.id === e.parId) : null
   return (
     <div className="flex gap-4">
       <div className="flex flex-col items-center">
@@ -60,8 +70,19 @@ function TimelineEvent({ e, db }: { e: ReturnType<typeof eventsFor>[number]; db:
           <span className="font-medium text-ink text-[14px]">{e.title}</span>
           <span className="text-[11px] font-mono text-muted">{formatDate(e.date)}</span>
         </div>
+        {(e.previousDetail || e.newDetail) && (
+          <div className="text-[12px] text-inkSoft mt-1">
+            {e.previousDetail && <span>{e.previousDetail}</span>}
+            {e.previousDetail && e.newDetail && <span className="text-muted mx-1.5">→</span>}
+            {e.newDetail && <span className="font-medium">{e.newDetail}</span>}
+          </div>
+        )}
         {e.description && <div className="text-[12.5px] text-muted mt-0.5">{e.description}</div>}
-        <div className="text-[10.5px] uppercase tracking-micro text-muted/70 mt-1">{CAREER_EVENT_LABELS[e.type as CareerEventType] || e.type}</div>
+        <div className="flex items-center gap-3 mt-1 flex-wrap">
+          <span className="text-[10.5px] uppercase tracking-micro text-muted/70">{CAREER_EVENT_LABELS[e.type as CareerEventType] || e.type}</span>
+          {e.authority && <span className="text-[10.5px] text-muted/70">· {e.authority}</span>}
+          {par && <Link to={`/pars/${par.id}`} className="text-[10.5px] font-mono text-accent hover:underline">{par.ref}</Link>}
+        </div>
       </div>
     </div>
   )
@@ -81,13 +102,17 @@ function EditPersonnelDrawer({ open, onClose, p }: { open: boolean; onClose: () 
         callsign: form.callsign, fullName: form.fullName, rank: form.rank,
         position: form.position, joinDate: form.joinDate, status: form.status,
         discord: form.discord, email: form.email, phone: form.phone,
-        supervisorId: form.supervisorId, notes: form.notes,
+        notes: form.notes,
       })
     }, { actor: userProfile?.display_name || 'System', action: 'personnel.update', entity: 'personnel', entityId: p.id, summary: `Updated record for ${p.fullName}` })
     onClose()
   }
 
-  const supervisors = db?.personnel.filter((x) => x.id !== p.id && x.status === 'Active') ?? []
+  const rankOptions: ComboOption[] = useMemo(() => {
+    const ranks = [...new Set((db?.personnel || []).map((x) => x.rank).filter(Boolean))].sort()
+    if (form.rank && !ranks.includes(form.rank)) ranks.push(form.rank)
+    return ranks.map((r) => ({ value: r, label: r }))
+  }, [db, form.rank])
 
   return (
     <Drawer open={open} onClose={onClose} title={`Edit file — ${p.fullName}`}>
@@ -95,23 +120,19 @@ function EditPersonnelDrawer({ open, onClose, p }: { open: boolean; onClose: () 
         <div className="grid grid-cols-2 gap-3">
           <Field label="Full name"><input className="input" value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} /></Field>
           <Field label="Callsign"><input className="input" value={form.callsign} onChange={(e) => setForm({ ...form, callsign: e.target.value })} /></Field>
-          <Field label="Rank"><input className="input" value={form.rank} onChange={(e) => setForm({ ...form, rank: e.target.value })} /></Field>
+          <Field label="Rank"><Select options={rankOptions} value={form.rank} onChange={(v) => setForm({ ...form, rank: v })} placeholder="Select rank…" /></Field>
           <Field label="Position"><input className="input" value={form.position} onChange={(e) => setForm({ ...form, position: e.target.value })} /></Field>
           <Field label="Date joined"><input type="date" className="input" value={form.joinDate || ''} onChange={(e) => setForm({ ...form, joinDate: e.target.value || null })} /></Field>
           <Field label="Status">
-            <select className="input" value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as any })}>
-              {['Active', 'LOA', 'Suspended', 'Inactive', 'Cadet', 'Graduated', 'Unknown'].map((s) => <option key={s}>{s}</option>)}
-            </select>
+            <Select
+              options={['Active', 'LOA', 'Suspended', 'Inactive', 'Cadet', 'Graduated', 'Unknown'].map((s) => ({ value: s, label: s }))}
+              value={form.status}
+              onChange={(v) => setForm({ ...form, status: v as any })}
+            />
           </Field>
           <Field label="Discord"><input className="input" value={form.discord} onChange={(e) => setForm({ ...form, discord: e.target.value })} /></Field>
           <Field label="Email"><input className="input" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></Field>
           <Field label="Phone"><input className="input" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></Field>
-          <Field label="Supervisor">
-            <select className="input" value={form.supervisorId || ''} onChange={(e) => setForm({ ...form, supervisorId: e.target.value || null })}>
-              <option value="">— None —</option>
-              {supervisors.map((s) => <option key={s.id} value={s.id}>{s.fullName} (#{s.callsign})</option>)}
-            </select>
-          </Field>
         </div>
         <Field label="Internal notes"><textarea className="input min-h-[90px]" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></Field>
         <Field label="Source notes"><input className="input" value={form.sourceNotes} onChange={(e) => setForm({ ...form, sourceNotes: e.target.value })} /></Field>
@@ -126,26 +147,47 @@ function EditPersonnelDrawer({ open, onClose, p }: { open: boolean; onClose: () 
 
 // ─── add-record modals ───────────────────────────────────────────────────────
 
-function AddEventModal({ open, onClose, personnelId }: { open: boolean; onClose: () => void; personnelId: string }) {
+function AddEventModal({ open, onClose, personnelId, pars }: { open: boolean; onClose: () => void; personnelId: string; pars: any[] }) {
   const { mutate } = useDatabase()
   const { userProfile } = useAuth()
-  const [f, setF] = useState({ type: 'other' as CareerEventType, date: todayISO(), title: '', description: '' })
+  const [f, setF] = useState({
+    type: 'other' as CareerEventType, date: todayISO(), title: '', description: '',
+    previousDetail: '', newDetail: '', authority: '', parId: '',
+  })
   const submit = () => {
     if (!f.title.trim()) return
-    mutate((d) => addCareerEvent(d, personnelId, f.type, f.date, f.title, f.description, userProfile?.display_name || null),
+    mutate((d) => addCareerEvent(d, personnelId, f.type, f.date, f.title, f.description, userProfile?.display_name || null,
+      { previousDetail: f.previousDetail, newDetail: f.newDetail, authority: f.authority, parId: f.parId || null }),
       { actor: userProfile?.display_name || 'System', action: 'career.add', entity: 'career_events', entityId: personnelId, summary: `Recorded ${f.title}` })
-    onClose(); setF({ type: 'other', date: todayISO(), title: '', description: '' })
+    onClose(); setF({ type: 'other', date: todayISO(), title: '', description: '', previousDetail: '', newDetail: '', authority: '', parId: '' })
   }
   return (
     <Modal open={open} onClose={onClose} title="Record personnel action">
       <div className="space-y-4">
         <Field label="Type">
-          <select className="input" value={f.type} onChange={(e) => setF({ ...f, type: e.target.value as CareerEventType })}>
-            {Object.entries(CAREER_EVENT_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-          </select>
+          <Select
+            options={Object.entries(CAREER_EVENT_LABELS).map(([k, v]) => ({ value: k, label: v }))}
+            value={f.type}
+            onChange={(v) => setF({ ...f, type: v as CareerEventType })}
+          />
         </Field>
         <Field label="Date"><input type="date" className="input" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></Field>
         <Field label="Title"><input className="input" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="e.g. Promoted to Sergeant" /></Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Previous rank / assignment"><input className="input" value={f.previousDetail} onChange={(e) => setF({ ...f, previousDetail: e.target.value })} placeholder="Optional" /></Field>
+          <Field label="New rank / assignment"><input className="input" value={f.newDetail} onChange={(e) => setF({ ...f, newDetail: e.target.value })} placeholder="Optional" /></Field>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Issuing / approving authority"><input className="input" value={f.authority} onChange={(e) => setF({ ...f, authority: e.target.value })} placeholder="e.g. Deputy Commander" /></Field>
+          <Field label="Related PAR">
+            <Select
+              placeholder="— None —"
+              options={pars.map((par: any) => ({ value: par.id, label: par.ref }))}
+              value={f.parId}
+              onChange={(v) => setF({ ...f, parId: v })}
+            />
+          </Field>
+        </div>
         <Field label="Description"><textarea className="input min-h-[70px]" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
         <div className="flex justify-end gap-2"><button className="btn-ghost" onClick={onClose}>Cancel</button><button className="btn-primary" onClick={submit} disabled={!f.title.trim()}>Record</button></div>
       </div>
@@ -168,20 +210,26 @@ function AddDisciplineModal({ open, onClose, personnelId, issuedBy }: { open: bo
       <div className="space-y-4">
         <div className="grid grid-cols-2 gap-3">
           <Field label="Action type">
-            <select className="input" value={f.actionType} onChange={(e) => setF({ ...f, actionType: e.target.value })}>
-              {['Verbal Warning', 'Written Warning', 'Strike', 'Suspension', 'IA Case', 'Other'].map((s) => <option key={s}>{s}</option>)}
-            </select>
+            <Select
+              options={['Verbal Warning', 'Written Warning', 'Strike', 'Suspension', 'IA Case', 'Other'].map((s) => ({ value: s, label: s }))}
+              value={f.actionType}
+              onChange={(v) => setF({ ...f, actionType: v })}
+            />
           </Field>
           <Field label="Severity">
-            <select className="input" value={f.severity} onChange={(e) => setF({ ...f, severity: e.target.value as any })}>
-              {['Minor', 'Moderate', 'Major', 'Critical'].map((s) => <option key={s}>{s}</option>)}
-            </select>
+            <Select
+              options={['Minor', 'Moderate', 'Major', 'Critical'].map((s) => ({ value: s, label: s }))}
+              value={f.severity}
+              onChange={(v) => setF({ ...f, severity: v as any })}
+            />
           </Field>
           <Field label="Date"><input type="date" className="input" value={f.issuedOn} onChange={(e) => setF({ ...f, issuedOn: e.target.value })} /></Field>
           <Field label="Status">
-            <select className="input" value={f.status} onChange={(e) => setF({ ...f, status: e.target.value as any })}>
-              {['Active', 'Appealed', 'Resolved', 'Overturned', 'Expired'].map((s) => <option key={s}>{s}</option>)}
-            </select>
+            <Select
+              options={['Active', 'Appealed', 'Resolved', 'Overturned', 'Expired'].map((s) => ({ value: s, label: s }))}
+              value={f.status}
+              onChange={(v) => setF({ ...f, status: v as any })}
+            />
           </Field>
         </div>
         <Field label="Description"><textarea className="input min-h-[80px]" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} placeholder="What occurred…" /></Field>
@@ -220,9 +268,11 @@ function AddDocumentModal({ open, onClose, personnelId }: { open: boolean; onClo
         </div>
         <Field label="Document name"><input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="e.g. Performance review 2026" /></Field>
         <Field label="Category">
-          <select className="input" value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}>
-            {['document', 'training', 'review', 'par', 'evidence', 'other'].map((k) => <option key={k} value={k}>{k[0].toUpperCase() + k.slice(1)}</option>)}
-          </select>
+          <Select
+            options={['document', 'training', 'review', 'par', 'evidence', 'other'].map((k) => ({ value: k, label: k[0].toUpperCase() + k.slice(1) }))}
+            value={f.kind}
+            onChange={(v) => setF({ ...f, kind: v as any })}
+          />
         </Field>
         <Field label="Notes"><input className="input" value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} /></Field>
         <div className="flex justify-end gap-2"><button className="btn-ghost" onClick={onClose}>Cancel</button><button className="btn-primary" onClick={submit} disabled={!f.name.trim()}>Attach</button></div>
@@ -294,10 +344,13 @@ function OrganizationSection({ p, db, canEdit }: { p: Personnel; db: any; canEdi
         {addSubOpen && canEdit && (
           <div className="card p-4 mb-4 flex flex-wrap items-end gap-3">
             <Field label="Subdivision">
-              <select className="input w-44" value={addSub} onChange={(e) => setAddSub(e.target.value)}>
-                <option value="">Select…</option>
-                {db.subdivisions.map((s: Subdivision) => <option key={s.id} value={s.id}>{s.name}</option>)}
-              </select>
+              <Select
+                className="w-44"
+                placeholder="Select…"
+                options={db.subdivisions.map((s: Subdivision) => ({ value: s.id, label: s.name }))}
+                value={addSub}
+                onChange={setAddSub}
+              />
             </Field>
             <Field label="Role">
               <input className="input w-36" value={addRole} onChange={(e) => setAddRole(e.target.value)} placeholder="Member" />
@@ -342,15 +395,21 @@ function OrganizationSection({ p, db, canEdit }: { p: Personnel; db: any; canEdi
         {canEdit && (
           <div className="card p-4 mb-4 flex flex-wrap items-end gap-3">
             <Field label="Subdivision">
-              <select className="input w-44" value={leaderSub} onChange={(e) => setLeaderSub(e.target.value)}>
-                <option value="">Select…</option>
-                {db.subdivisions.map((s: Subdivision) => <option key={s.id} value={s.id}>{s.name}</option>)}
-              </select>
+              <Select
+                className="w-44"
+                placeholder="Select…"
+                options={db.subdivisions.map((s: Subdivision) => ({ value: s.id, label: s.name }))}
+                value={leaderSub}
+                onChange={setLeaderSub}
+              />
             </Field>
             <Field label="Title">
-              <select className="input w-44" value={leaderTitle} onChange={(e) => setLeaderTitle(e.target.value)}>
-                {['Commander', 'Deputy Commander', 'Chief', 'Deputy Chief', 'Supervisor', 'Lead'].map((t) => <option key={t}>{t}</option>)}
-              </select>
+              <Select
+                className="w-44"
+                options={['Commander', 'Deputy Commander', 'Chief', 'Deputy Chief', 'Supervisor', 'Lead'].map((t) => ({ value: t, label: t }))}
+                value={leaderTitle}
+                onChange={setLeaderTitle}
+              />
             </Field>
             <button
               className="btn-primary btn-sm"
@@ -394,8 +453,11 @@ export default function Dossier() {
   const navigate = useNavigate()
   const { db, mutate } = useDatabase()
   const { role, userProfile } = useAuth()
+  const { can: hasPerm } = usePermissions()
 
   const [section, setSection] = useState<Section>('overview')
+  // record-level access: null = checking, false = denied
+  const [access, setAccess] = useState<{ view: boolean; personal: boolean; edit: boolean } | null>(null)
   const [closing, setClosing] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
   const docRef = useRef<HTMLDivElement>(null)
@@ -404,18 +466,46 @@ export default function Dossier() {
   const [discOpen, setDiscOpen] = useState(false)
   const [docOpen, setDocOpen] = useState(false)
   const [trainOpen, setTrainOpen] = useState(false)
+  const [sepOpen, setSepOpen] = useState(false)
+  const loggedAccess = useRef<string | null>(null)
 
   const p = db ? personById(db, id) : undefined
 
+  // Resolve record-level access (self / HR / IA / Lead Command / grants).
+  useEffect(() => {
+    if (!p) { setAccess(null); return }
+    let live = true
+    Promise.all([
+      checkPersonnelAccess(p.id, 'view'),
+      checkPersonnelAccess(p.id, 'personal'),
+      checkPersonnelAccess(p.id, 'edit'),
+    ]).then(([view, personal, edit]) => { if (live) setAccess({ view, personal, edit }) })
+    return () => { live = false }
+  }, [p?.id])
+
+  // Log sensitive record access once per dossier open (Supabase mode only).
+  useEffect(() => {
+    if (!access?.view || !p || isDevelopmentMode) return
+    if (loggedAccess.current === p.id) return
+    loggedAccess.current = p.id
+    void supabase.rpc('log_sensitive_access', {
+      p_entity: 'personnel',
+      p_entity_id: p.id,
+      p_action: access.personal ? 'view_personal' : 'view',
+      p_summary: `Opened dossier for ${p.fullName}${access.personal ? ' (personal fields)' : ''}`,
+    })
+  }, [access, p?.id])
+
   const sections = useMemo(() => {
     const base = [...SECTIONS]
+    if (hasPerm('hr_notes.view')) base.push({ id: 'hr' as Section, label: 'HR notes', icon: Lock })
     if (p?.kind === 'cadet') base.push({ id: 'cadet' as Section, label: 'Training file', icon: GraduationCap })
     return base
-  }, [p])
+  }, [p, hasPerm])
 
-  const canEdit = can(role, 'personnel.edit')
-  const canDisc = can(role, 'discipline.manage')
-  const canPar = can(role, 'par.submit')
+  const canEdit = hasPerm('personnel.edit') && (access?.edit ?? false)
+  const canDisc = hasPerm('discipline.manage')
+  const canPar = hasPerm('par.submit')
 
   // opening choreography
   useEffect(() => {
@@ -462,6 +552,32 @@ export default function Dossier() {
     )
   }
 
+  if (access === null) {
+    return (
+      <div className="fixed inset-0 z-40 bg-paper flex items-center justify-center">
+        <div className="text-[12px] uppercase tracking-micro text-muted font-semibold">Checking record access…</div>
+      </div>
+    )
+  }
+
+  if (!access.view) {
+    return (
+      <div className="fixed inset-0 z-40 bg-paper flex items-center justify-center p-6">
+        <div className="max-w-md w-full card p-8 text-center">
+          <div className="w-12 h-12 rounded-full bg-amberSoft text-amber flex items-center justify-center mx-auto mb-4"><Lock size={20} /></div>
+          <div className="font-serif text-[20px] font-semibold text-ink mb-2">Restricted record</div>
+          <p className="text-[13px] text-muted leading-relaxed mb-1">
+            <span className="font-medium text-inkSoft">{p.fullName}</span> ({p.rank || 'Unranked'}) — this personnel file requires authorized access.
+          </p>
+          <p className="text-[12.5px] text-muted mb-5">
+            Access is limited to the officer, HR, Internal Affairs, Lead Command, and explicitly granted users.
+          </p>
+          <button onClick={close} className="btn-ghost">Return to archive</button>
+        </div>
+      </div>
+    )
+  }
+
   const events = eventsFor(db, p.id)
   const discipline = disciplineFor(db, p.id)
   const pars = parsFor(db, p.id)
@@ -471,7 +587,7 @@ export default function Dossier() {
   const fto = cadet?.ftoId ? personById(db, cadet.ftoId) : null
 
   return (
-    <div ref={rootRef} className="fixed inset-0 z-40 bg-paper/[0.97] backdrop-blur-sm overflow-y-auto">
+    <div ref={rootRef} data-lenis-prevent className="fixed inset-0 z-40 bg-paper/[0.97] backdrop-blur-sm overflow-y-auto">
       {/* subtle backdrop texture */}
       <div className="fixed inset-0 grain pointer-events-none" />
 
@@ -484,6 +600,9 @@ export default function Dossier() {
           <div className="flex items-center gap-2">
             <StatusChip status={p.status} dot />
             {canEdit && <button className="btn-ghost btn-sm" onClick={() => setEditOpen(true)}><Pencil size={13} /> Edit file</button>}
+            {hasPerm('resigned.manage') && p.status !== 'Resigned' && p.status !== 'Terminated' && (
+              <button className="btn-ghost btn-sm" onClick={() => setSepOpen(true)}><UserX size={13} /> Separate…</button>
+            )}
           </div>
         </div>
 
@@ -529,7 +648,7 @@ export default function Dossier() {
           </div>
 
           {/* document body */}
-          <div ref={docRef} className="flex-1 px-8 py-7 overflow-y-auto">
+          <div ref={docRef} data-lenis-prevent className="flex-1 px-8 py-7 overflow-y-auto">
             {section === 'overview' && (
               <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
                 <div className="lg:col-span-3 space-y-6">
@@ -540,11 +659,19 @@ export default function Dossier() {
                     <DefRow label="Rank" value={p.rank} />
                     <DefRow label="Date joined" value={formatDate(p.joinDate)} />
                     <DefRow label="Status" value={<StatusChip status={p.status} />} />
-                    <DefRow label="Discord" value={p.discord ? <span className="font-mono">{p.discord}</span> : '—'} />
-                    <DefRow label="Email" value={p.email || '—'} />
-                    <DefRow label="Phone" value={p.phone || '—'} />
+                    {access.personal ? (
+                      <>
+                        <DefRow label="Discord" value={p.discord ? <span className="font-mono">{p.discord}</span> : '—'} />
+                        <DefRow label="Email" value={p.email || '—'} />
+                        <DefRow label="Phone" value={p.phone || '—'} />
+                      </>
+                    ) : (
+                      <div className="py-2 text-[12px] text-muted flex items-center gap-1.5">
+                        <Lock size={11} /> Contact details and internal notes require personal-record access.
+                      </div>
+                    )}
                   </div>
-                  {p.notes && (
+                  {access.personal && p.notes && (
                     <div className="paper-doc rounded-xl p-6">
                       <div className="eyebrow mb-3">Internal notes</div>
                       <p className="text-[13.5px] text-inkSoft leading-relaxed whitespace-pre-wrap">{p.notes}</p>
@@ -561,6 +688,7 @@ export default function Dossier() {
                     {p.kind === 'cadet' && <DefRow label="Training records" value={training.length} />}
                     <DefRow label="Last updated" value={formatDate(p.updatedAt?.slice(0, 10))} />
                   </div>
+                  <AccessGrantsPanel p={p} />
                   {discipline.some((d) => d.status === 'Active' && d.severity === 'Major' || d.severity === 'Critical') && (
                     <div className="rounded-xl border border-brick/25 bg-brickSoft/60 px-4 py-3 text-[12.5px] text-brick flex gap-2">
                       <Scale size={15} className="shrink-0 mt-0.5" />
@@ -570,6 +698,11 @@ export default function Dossier() {
                 </div>
               </div>
             )}
+
+            {section === 'certifications' && <CertificationsSection p={p} />}
+            {section === 'performance' && <PerformanceSection p={p} pars={pars} />}
+            {section === 'loa' && <LoaSection p={p} />}
+            {section === 'hr' && hasPerm('hr_notes.view') && <HrNotesSection p={p} />}
 
             {section === 'organization' && db && (
               <OrganizationSection p={p} db={db} canEdit={canEdit} />
@@ -757,10 +890,103 @@ export default function Dossier() {
 
       {/* modals */}
       <EditPersonnelDrawer open={editOpen} onClose={() => setEditOpen(false)} p={p} />
-      <AddEventModal open={eventOpen} onClose={() => setEventOpen(false)} personnelId={p.id} />
+      <AddEventModal open={eventOpen} onClose={() => setEventOpen(false)} personnelId={p.id} pars={pars} />
       <AddDisciplineModal open={discOpen} onClose={() => setDiscOpen(false)} personnelId={p.id} issuedBy={userProfile?.display_name || ''} />
       <AddDocumentModal open={docOpen} onClose={() => setDocOpen(false)} personnelId={p.id} />
       <AddTrainingModal open={trainOpen} onClose={() => setTrainOpen(false)} cadetId={p.id} />
+      <SeparateModal open={sepOpen} onClose={() => setSepOpen(false)} p={p} pars={pars} actor={userProfile?.display_name || 'Command'} />
     </div>
+  )
+}
+
+// ─── separation (resign / terminate) ─────────────────────────────────────────
+
+function SeparateModal({ open, onClose, p, pars, actor }: {
+  open: boolean
+  onClose: () => void
+  p: Personnel
+  pars: any[]
+  actor: string
+}) {
+  const { mutate } = useDatabase()
+  const [type, setType] = useState<'resignation' | 'termination'>('resignation')
+  const [date, setDate] = useState(todayISO())
+  const [reason, setReason] = useState('')
+  const [parId, setParId] = useState('')
+  const [authority, setAuthority] = useState('')
+  const [notes, setNotes] = useState('')
+
+  useEffect(() => { if (open) { setType('resignation'); setDate(todayISO()); setReason(''); setParId(''); setAuthority(''); setNotes('') } }, [open])
+
+  const submit = async () => {
+    const status = type === 'resignation' ? 'Resigned' : 'Terminated'
+    const label = type === 'resignation' ? 'Resignation' : 'Termination'
+    mutate((d) => {
+      updatePersonnel(d, p.id, { status: status as Personnel['status'] })
+      for (const s of d.subdivisions) {
+        for (const m of s.members) {
+          if (m.personnelId === p.id && !m.endedOn) m.endedOn = date
+        }
+        for (const l of s.leadership) {
+          if (l.personnelId === p.id && !l.endedOn) l.endedOn = date
+        }
+      }
+      addCareerEvent(d, p.id, type, date,
+        `${label} — ${p.fullName}`,
+        reason || `${label} recorded.`, actor,
+        { authority, parId: parId || null })
+    }, { actor, action: `personnel.${type}`, entity: 'personnel', entityId: p.id, summary: `${label} for ${p.fullName}` })
+
+    await insertModuleRow('separation_events', {
+      id: crypto.randomUUID(),
+      personnel_id: p.id,
+      type,
+      separated_on: date,
+      reason,
+      par_id: parId || null,
+      authority,
+      reinstated_on: null,
+      reinstated_by: '',
+      notes,
+      created_by: null,
+      created_at: new Date().toISOString(),
+    })
+    onClose()
+  }
+
+  return (
+    <Modal open={open} onClose={onClose} title={`${type === 'resignation' ? 'Process resignation' : 'Process termination'} — ${p.fullName}`}>
+      <div className="space-y-4">
+        <p className="text-[12.5px] text-muted leading-relaxed">
+          The officer's status becomes <span className="font-medium text-ink">{type === 'resignation' ? 'Resigned' : 'Terminated'}</span> and the record
+          moves to the resigned archive. Nothing is deleted — the full dossier, history, PARs, and training records are preserved.
+        </p>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Separation type">
+            <Select
+              options={[{ value: 'resignation', label: 'Resignation' }, { value: 'termination', label: 'Termination' }]}
+              value={type}
+              onChange={(v) => setType(v as any)}
+            />
+          </Field>
+          <Field label="Effective date"><input type="date" className="input" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
+          <Field label="Linked PAR">
+            <Select
+              placeholder="— None / administrative —"
+              options={pars.map((x: any) => ({ value: x.id, label: `${x.ref} · ${PAR_TYPE_LABELS[x.type as ParType]}` }))}
+              value={parId}
+              onChange={setParId}
+            />
+          </Field>
+          <Field label="Approving authority"><input className="input" value={authority} onChange={(e) => setAuthority(e.target.value)} placeholder="e.g. Chief of Staff" /></Field>
+        </div>
+        <Field label="Reason"><textarea className="input min-h-[70px]" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason for separation…" /></Field>
+        <Field label="Internal notes"><textarea className="input min-h-[60px]" value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
+        <div className="flex justify-end gap-2">
+          <button className="btn-ghost" onClick={onClose}>Cancel</button>
+          <button className="btn-primary" onClick={submit}><UserX size={13} /> Confirm separation</button>
+        </div>
+      </div>
+    </Modal>
   )
 }

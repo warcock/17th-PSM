@@ -14,7 +14,64 @@
 ## Modes
 
 - **Demo mode** (no/placeholder Supabase env): full app, admin role, localStorage persistence (`sasp-pms-v2` key), clearly labeled in UI.
-- **Supabase mode**: set `VITE_SUPABASE_URL` + `VITE_SUPABASE_ANON_KEY`, run `supabase_schema.sql`, create `user_profiles` rows with roles.
+- **Supabase mode**: set `VITE_SUPABASE_URL` + `VITE_SUPABASE_ANON_KEY`, run `supabase_schema.sql` then `supabase_v2_foundation.sql`, create `user_profiles` rows with roles (and `personnel_id` links).
+
+## v2 foundation (phase 1)
+
+- `supabase_v2_foundation.sql` — `permissions` catalog, `permission_rules` matrix (role / subdivision / user / everyone scopes, resolved user → subdivision → role → everyone; admins implicit), `my_permissions()` / `has_permission()` / `current_personnel_id()` / `is_subdivision_member()` helpers, `user_profiles.personnel_id` link, RLS on new tables, `log_sensitive_access()`.
+- `src/lib/permissions.ts` — catalog mirror, `usePermissions()` (RPC `my_permissions`), `usePermissionMatrix()` + rule CRUD (localStorage in demo mode).
+- Navigation is grouped (Command / Recruitment / Training / Department / Archives / Administration), collapsible, and permission-filtered; new module routes are guarded client-side by `RequirePerm` (RLS is the real enforcement).
+- New modules persist via direct Supabase calls, not the in-memory `Database` diff store.
+
+## v2 dossier (phase 2)
+
+- `supabase_v2_dossier.sql` — `personnel_private` (sensitive fields moved out of `personnel`, RLS via `has_personnel_access`), `personnel_access_grants`, `has_personnel_access()` / `is_hr_or_ia_member()` / `access_rank()`, career_events extended (previous/new detail, authority, par_id), `certification_types` + `personnel_certifications`, `personnel_performance_records`, `personnel_loa_history`, `hr_notes` + `hr_note_revisions`; tightened RLS on career_events, disciplinary_records, personnel_documents, training_records, cadet_records.
+- `src/lib/moduleDb.ts` — `useModuleTable()` generic CRUD (Supabase in prod, localStorage in demo) + `checkPersonnelAccess()`.
+- `src/types/records.ts` — snake_case row types for the new tables.
+- `supabaseStore.ts` — loads/persists `personnel_private` merged into `Personnel`; career event new columns mapped.
+- Dossier gains tabs: Certifications, Performance & PARs (merged chronological w/ PAR links), Leave history, HR notes (permission-gated, revision history), employee-history fields (prev→new, authority, PAR link), record-access lock screen, and an access-grants panel (`users.manage`).
+
+## v2 recruitment (phase 3)
+
+- `supabase_v2_recruitment.sql` — `applications`, `application_interviews`, `application_reviews`, `applicant_restrictions` (14-day reapplication), `trainee_queue` (unique per personnel); RLS via applications.*/blacklist.*/trainees.* permissions.
+- `src/types/recruitment.ts` — row types + labels + derived helpers (waiting duration, IANA timezone local time/UTC offset, restriction eligibility/status — all real date math).
+- Pages: `Applications` (folder-card queue + new application), `ApplicationDossier` (workflow statuses, interviewer assignment, interview/review history, accept→cadet conversion preserving history, deny→auto 14-day restriction), `Trainees` (live waiting duration, timezone + local time, FTO assignment, status flow), `Blacklist` (auto-expiring restrictions, remaining days, manual lift).
+
+## v2 FTO / training (phase 4)
+
+- `supabase_v2_fto.sql` — `is_fto_member()` (subdivision-name match on FTO/field training, NOT rank) + `is_assigned_fto()` helpers; `my_permissions()` extended so FTO members auto-receive `fto.reports.view` / `fto.checklists.view` / `trainees.view` (manage still requires explicit matrix grants); `fto_reports`, `fto_checklist_templates` + `_items`, `fto_cadet_checklists` (unique per cadet) + `fto_checklist_items`; RLS on `fto.*` / `settings.manage` permissions.
+- `src/types/fto.ts` — row types + `FTO_AREAS` evaluation checklist.
+- Pages: `FtoReports` (per-cadet report history, areas-evaluated chips, observations/strengths/improvements/recommendations, attachments by name), `FtoChecklists` (template admin gated by `settings.manage`, generate per-cadet checklist from template, item completion with date/FTO, comments + eval notes, progress bar).
+- Trooper SOPs, Resource Guide, Cadet Practice Tests remain labeled `ModulePlaceholder` routes.
+
+## v2 resigned archive (phase 5)
+
+- `supabase_v2_archive.sql` — `separation_events` table (type, dates, reason, PAR link, authority, reinstatement fields), personnel status check extended with `Resigned`/`Terminated`, personnel read policy now hides separated rows unless `resigned.view`.
+- `PersonnelStatus` union + status chip styles extended.
+- `ResignedPersonnel` page — searchable archive, separation history, open-dossier links, authorized reinstatement (status → Active + career event + closes separation record).
+- `Dossier` — "Separate…" action for `resigned.manage` holders (type/date/reason/PAR/authority → status + career event + separation_events row); dossier opens are logged via `log_sensitive_access` RPC into `audit_logs` (Supabase mode).
+- `completePar` — resignation/termination PARs now set `Resigned`/`Terminated` (was `Inactive`) and ParDetail writes the `separation_events` row on completion.
+
+## Roster import (real data)
+
+- `scripts/build_roster_import.py` — parses the 9 "17th Street LEO Roster" CSVs from `~/Downloads` and emits `supabase_roster_import.sql` (subdivisions, personnel + `personnel_private`, memberships, career events, cadet records, vacancies, `auth.users`/`identities`/`user_profiles`). Re-run after CSV changes.
+- Credentials: `namefirstnamelastname@sasp17th.com`, password = join-date digits + last-promo-date digits (e.g. `419202611132026`). Full list in `scripts/import_report.txt`. Profiles default to `viewer` role — promote via Permissions/users admin as needed.
+- Subdivision-only people (unit rosters incl. BCSO/Game Warden entries) get personnel files but no login. Vacant callsign slots become `vacant_positions`.
+- Roles are rank-mapped: Chief → `admin`, Assistant Chief / Deputy Chief / Commander / *Command positions → `command`, everyone else → `viewer`.
+
+## Lead Command access
+
+- `supabase_v2_command_access.sql` — grants every permission-catalog key to the `command` role (Lead Command = full access). Apply after the foundation migration.
+- `permissions.ts` — demo-mode defaults mirror the same grants; `computePermissions` now lets a deny rule win over an allow at the same scope priority.
+
+## High Command tier
+
+- `supabase_v2_high_command.sql` — adds `high_command` role (between `command` and `supervisor` in `role_rank`), grants every permission EXCEPT `applications.*`/`blacklist.*`. Apply after `supabase_v2_command_access.sql`.
+- Importer maps "High Command" position → `high_command`; Lead Command track → `command`; Chief → `admin`.
+
+## Trooper hours
+
+- `supabase_v2_hours.sql` — `trooper_hours` table (personnel, ISO `week_start` Monday, hours + minutes, note, `logged_by`). RLS: read = `personnel.view`, insert = `personnel.edit`; immutable log (no update/delete). Powers the Dashboard "Top troopers" leaderboard — shared across supervisors, cumulative per ISO week.
 
 ## Verified
 

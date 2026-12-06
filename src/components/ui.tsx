@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react'
+import React, { useEffect, useState } from 'react'
 import { X, Search, Inbox } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { PersonnelStatus, ParStatus, Severity, DisciplineStatus } from '../types'
@@ -39,6 +39,8 @@ const statusStyles: Record<string, string> = {
   Inactive: 'bg-sand text-muted',
   Cadet: 'bg-accentSoft text-accent',
   Graduated: 'bg-sageSoft text-sage',
+  Resigned: 'bg-sand text-muted',
+  Terminated: 'bg-brickSoft text-brick',
   Unknown: 'bg-sand text-muted',
   // PAR
   draft: 'bg-sand text-muted',
@@ -68,6 +70,8 @@ const statusDot: Record<string, string> = {
   Inactive: 'bg-muted',
   Cadet: 'bg-accent',
   Graduated: 'bg-sage',
+  Resigned: 'bg-muted',
+  Terminated: 'bg-brick',
   Unknown: 'bg-muted',
   submitted: 'bg-accent',
   under_review: 'bg-amber',
@@ -147,7 +151,7 @@ export function Modal({
                 <X size={17} />
               </button>
             </div>
-            <div className="overflow-y-auto px-6 py-5">{children}</div>
+            <div data-lenis-prevent className="overflow-y-auto px-6 py-5">{children}</div>
           </motion.div>
         </motion.div>
       )}
@@ -186,7 +190,7 @@ export function Drawer({
                 <X size={17} />
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto px-6 py-5">{children}</div>
+            <div data-lenis-prevent className="flex-1 overflow-y-auto px-6 py-5">{children}</div>
           </motion.div>
         </motion.div>
       )}
@@ -231,6 +235,160 @@ export function SearchInput({
         placeholder={placeholder}
         className="input pl-9"
       />
+    </div>
+  )
+}
+
+// ─── Combo select — type to filter + dropdown picker ─────────────────────────
+
+export interface ComboOption {
+  value: string
+  label: string
+  hint?: string
+}
+
+export function ComboSelect({
+  options,
+  value,
+  onChange,
+  placeholder = 'Select…',
+  className = '',
+  allowCustom = false,
+}: {
+  options: ComboOption[]
+  value: string
+  onChange: (v: string) => void
+  placeholder?: string
+  className?: string
+  /** When true, pressing Enter with no match commits the typed text as the value. */
+  allowCustom?: boolean
+}) {
+  const [open, setOpen] = useState(false)
+  const [query, setQuery] = useState('')
+  const selected = options.find((o) => o.value === value)
+
+  const q = query.trim().toLowerCase()
+  const matches = q
+    ? options.filter((o) => `${o.label} ${o.hint || ''}`.toLowerCase().includes(q)).slice(0, 8)
+    : options.slice(0, 8)
+
+  const choose = (v: string) => {
+    onChange(v)
+    setQuery('')
+    setOpen(false)
+  }
+
+  const shown = open ? query : selected ? selected.label : value || ''
+
+  return (
+    <div className={`relative ${className}`}>
+      <input
+        className="input w-full"
+        placeholder={placeholder}
+        value={shown}
+        onFocus={() => { setOpen(true); setQuery('') }}
+        onBlur={() => setTimeout(() => setOpen(false), 150)}
+        onChange={(e) => { setQuery(e.target.value); setOpen(true) }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            if (matches.length === 1) choose(matches[0].value)
+            else if (allowCustom && query.trim()) choose(query.trim())
+          }
+          if (e.key === 'Escape') setOpen(false)
+        }}
+      />
+      {value && !open && (
+        <button
+          type="button"
+          className="absolute right-2 top-1/2 -translate-y-1/2 text-muted hover:text-ink text-[14px] leading-none"
+          onMouseDown={(e) => { e.preventDefault(); onChange('') }}
+          aria-label="Clear"
+        >
+          ×
+        </button>
+      )}
+      {open && (
+        <ul className="absolute z-30 left-0 right-0 top-full mt-1 card !p-1 max-h-56 overflow-y-auto data-lenis-prevent overscroll-contain">
+          {matches.length === 0 && (
+            <li className="px-3 py-2 text-[12px] text-muted">
+              {allowCustom && query.trim() ? `Press Enter to use “${query.trim()}”` : 'No matches'}
+            </li>
+          )}
+          {matches.map((o) => (
+            <li key={o.value} data-lenis-prevent>
+              <button
+                type="button"
+                className={`w-full text-left px-3 py-2 rounded-md text-[13px] hover:bg-ivory/70 transition-colors ${o.value === value ? 'text-accent font-medium' : 'text-ink'}`}
+                onMouseDown={(e) => { e.preventDefault(); choose(o.value) }}
+              >
+                {o.label}
+                {o.hint && <span className="text-muted"> · {o.hint}</span>}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+// ─── Custom select — dropdown list only, no textbox ──────────────────────────
+
+export function Select({
+  options,
+  value,
+  onChange,
+  placeholder = 'Select…',
+  className = '',
+}: {
+  options: ComboOption[]
+  value: string
+  onChange: (v: string) => void
+  placeholder?: string
+  className?: string
+}) {
+  const [open, setOpen] = useState(false)
+  const selected = options.find((o) => o.value === value)
+  const shown = selected ? selected.label : value || ''
+
+  return (
+    <div className={`relative ${className}`}>
+      <button
+        type="button"
+        className="input w-full flex items-center justify-between gap-2 text-left pr-8"
+        onClick={() => setOpen((o) => !o)}
+        onBlur={() => setTimeout(() => setOpen(false), 150)}
+      >
+        <span className={`truncate ${shown ? 'text-ink' : 'text-muted'}`}>{shown || placeholder}</span>
+        {!value && <span className="text-muted text-[10px]">▾</span>}
+      </button>
+      {value && (
+        <button
+          type="button"
+          className="absolute right-7 top-1/2 -translate-y-1/2 text-muted hover:text-ink text-[14px] leading-none"
+          onMouseDown={(e) => { e.preventDefault(); onChange('') }}
+          aria-label="Clear"
+        >
+          ×
+        </button>
+      )}
+      {open && (
+        <ul className="absolute z-30 left-0 right-0 top-full mt-1 card !p-1 max-h-56 overflow-y-auto data-lenis-prevent overscroll-contain">
+          {options.length === 0 && <li className="px-3 py-2 text-[12px] text-muted">No options</li>}
+          {options.map((o) => (
+            <li key={o.value} data-lenis-prevent>
+              <button
+                type="button"
+                className={`w-full text-left px-3 py-2 rounded-md text-[13px] hover:bg-ivory/70 transition-colors ${o.value === value ? 'text-accent font-medium' : 'text-ink'}`}
+                onMouseDown={(e) => { e.preventDefault(); onChange(o.value); setOpen(false) }}
+              >
+                {o.label}
+                {o.hint && <span className="text-muted"> · {o.hint}</span>}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   )
 }

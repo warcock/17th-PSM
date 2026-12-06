@@ -1,0 +1,47 @@
+# Roster import report
+
+People imported: 47 (6 cadets, 41 officers)
+Subdivision-only records (file, no login): 18
+Vacant slots: 66
+Login accounts: 28
+
+## Credentials (email : password)
+
+Ajax Dichemson  ->  ajaxdichemson@sasp17th.com : 518202611202026   (role: command)
+Alan Grimshaw  ->  alangrimshaw@sasp17th.com : 12520261252026   (role: viewer)
+Alex Newton  ->  alexnewton@sasp17th.com : 1021202611272026   (role: viewer)
+Ben Clark  ->  benclark@sasp17th.com : 94202611272026   (role: viewer)
+Bob Douglas  ->  bobdouglas@sasp17th.com : 1123202611232026   (role: viewer)
+Bobby Lays  ->  bobbylays@sasp17th.com : 1115202611162026   (role: viewer)
+Daniel Pete  ->  danielpete@sasp17th.com : 41520268142026   (role: high_command)
+Deep Patel  ->  deeppatel@sasp17th.com : 418202611122026   (role: admin)
+Ethan Quimby  ->  ethanquimby@sasp17th.com : 103202611132026   (role: command)
+Garry Macoxmen  ->  garrymacoxmen@sasp17th.com : 106202611272026   (role: viewer)
+Isaac Brownlee  ->  isaacbrownlee@sasp17th.com : 1113202611132026   (role: viewer)
+Jackson Cole  ->  jacksoncole@sasp17th.com : 12520261252026   (role: viewer)
+Jacob Doberman  ->  jacobdoberman@sasp17th.com : 111520261242026   (role: viewer)
+Jake Wilder  ->  jakewilder@sasp17th.com : 518202611132026   (role: command)
+Jeff Watkins  ->  jeffwatkins@sasp17th.com : 828202611272026   (role: viewer)
+John Preston  ->  johnpreston@sasp17th.com : 12520261252026   (role: viewer)
+Jordan Sanders  ->  jordansanders@sasp17th.com : 419202611132026   (role: command)
+Kay Stepz  ->  kaystepz@sasp17th.com : 82020269262026   (role: viewer)
+Kyra Murphy  ->  kyramurphy@sasp17th.com : 1021202611232026   (role: viewer)
+Landon Williams  ->  landonwilliams@sasp17th.com : 11620261242026   (role: viewer)
+Matt Irish  ->  mattirish@sasp17th.com : 61220261162026   (role: viewer)
+Min Jeeta  ->  minjeeta@sasp17th.com : 510202611132026   (role: viewer)
+Raymond James  ->  raymondjames@sasp17th.com : 727202610302026   (role: viewer)
+Ryan McCracken  ->  ryanmccracken@sasp17th.com : 1123202611232026   (role: viewer)
+Tate Canoy  ->  tatecanoy@sasp17th.com : 530202611132026   (role: viewer)
+Tommy Lows  ->  tommylows@sasp17th.com : 94202611272026   (role: viewer)
+Tyrell Blackman  ->  tyrellblackman@sasp17th.com : 112920261252026   (role: viewer)
+Yvonne Charlotte  ->  yvonnecharlotte@sasp17th.com : 111720261242026   (role: viewer)
+
+## Warnings
+
+- No join/training date for Nate Mercer — login skipped
+- Isaac Brownlee: no promo date — password uses join date twice
+- John Preston: no promo date — password uses join date twice
+- Alan Grimshaw: no promo date — password uses join date twice
+- Jackson Cole: no promo date — password uses join date twice
+- Bob Douglas: no promo date — password uses join date twice
+- Ryan McCracken: no promo date — password uses join date twice

@@ -5,6 +5,8 @@ import { UserRole } from '../types'
 interface AuthContextType {
   user: any
   userProfile: any
+  /** Personnel record id linked to this account (schema v2). */
+  personnelId: string | null
   role: UserRole
   loading: boolean
   signIn: (email: string, password: string) => Promise<void>
@@ -17,6 +19,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined)
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<any>(null)
   const [userProfile, setUserProfile] = useState<any>(null)
+  const [personnelId, setPersonnelId] = useState<string | null>(null)
   const [role, setRole] = useState<UserRole>('viewer')
   const [loading, setLoading] = useState(true)
 
@@ -25,6 +28,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // Development/demo mode: full administrative access, clearly labeled in UI.
       setUser({ id: 'dev-user', email: 'demo@sasp.local' })
       setUserProfile({ display_name: 'Demo Administrator', role: 'admin' })
+      setPersonnelId(null)
       setRole('admin')
       setLoading(false)
       return
@@ -48,6 +52,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         fetchUserProfile(session.user.id)
       } else {
         setUserProfile(null)
+        setPersonnelId(null)
         setRole('viewer')
       }
       setLoading(false)
@@ -65,7 +70,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     if (data) {
       setUserProfile(data)
+      setPersonnelId(data.personnel_id || null)
       setRole(data.role as UserRole)
+    } else {
+      setPersonnelId(null)
     }
   }
 
@@ -73,6 +81,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (isDevelopmentMode) {
       setUser({ id: 'dev-user', email })
       setUserProfile({ display_name: 'Demo Administrator', role: 'admin' })
+      setPersonnelId(null)
       setRole('admin')
       return
     }
@@ -88,6 +97,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (isDevelopmentMode) {
       setUser(null)
       setUserProfile(null)
+      setPersonnelId(null)
       setRole('viewer')
       return
     }
@@ -100,6 +110,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       value={{
         user,
         userProfile,
+        personnelId,
         role,
         loading,
         signIn,

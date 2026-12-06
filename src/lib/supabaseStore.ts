@@ -17,6 +17,8 @@ import { buildSeedDatabase } from './seed'
 
 // ─── row mappers ─────────────────────────────────────────────────────────────
 
+// Sensitive fields (email/phone/discord/notes) live in personnel_private and
+// are merged in at load time — only rows the user's RLS grants are returned.
 const pRow = (p: Personnel) => ({
   id: p.id,
   kind: p.kind,
@@ -26,13 +28,18 @@ const pRow = (p: Personnel) => ({
   position: p.position,
   join_date: p.joinDate,
   status: p.status,
-  discord_username: p.discord,
+  supervisor_id: p.supervisorId,
+  created_at: p.createdAt,
+  updated_at: p.updatedAt,
+})
+
+const privRow = (p: Personnel) => ({
+  personnel_id: p.id,
   email: p.email,
   phone: p.phone,
-  supervisor_id: p.supervisorId,
+  discord_username: p.discord,
   notes: p.notes,
   source_notes: p.sourceNotes,
-  created_at: p.createdAt,
   updated_at: p.updatedAt,
 })
 
@@ -45,12 +52,12 @@ const pFrom = (r: any): Personnel => ({
   position: r.position || '',
   joinDate: r.join_date,
   status: r.status,
-  discord: r.discord_username || '',
-  email: r.email || '',
-  phone: r.phone || '',
+  discord: '',
+  email: '',
+  phone: '',
   supervisorId: r.supervisor_id,
-  notes: r.notes || '',
-  sourceNotes: r.source_notes || '',
+  notes: '',
+  sourceNotes: '',
   createdAt: r.created_at,
   updatedAt: r.updated_at,
 })
@@ -101,6 +108,10 @@ const ceRow = (e: CareerEvent) => ({
   event_date: e.date,
   title: e.title,
   description: e.description,
+  previous_detail: e.previousDetail || '',
+  new_detail: e.newDetail || '',
+  authority: e.authority || '',
+  par_id: e.parId || null,
   created_by: e.createdBy,
   created_at: e.createdAt,
 })
@@ -112,6 +123,10 @@ const ceFrom = (r: any): CareerEvent => ({
   date: r.event_date,
   title: r.title || '',
   description: r.description || '',
+  previousDetail: r.previous_detail || '',
+  newDetail: r.new_detail || '',
+  authority: r.authority || '',
+  parId: r.par_id || null,
   createdBy: r.created_by,
   createdAt: r.created_at,
 })
@@ -410,6 +425,33 @@ async function syncParChildren(before: PersonnelActionRequest[], after: Personne
   }
 }
 
+// personnel_private is keyed by personnel_id and only carries the sensitive
+// fields — diff it independently of the personnel table.
+async function syncPersonnelPrivate(before: Personnel[], after: Personnel[]) {
+  const bMap = new Map(before.map((p) => [p.id, JSON.stringify({
+    email: p.email, phone: p.phone, discord: p.discord, notes: p.notes, sourceNotes: p.sourceNotes,
+  })]))
+  const upserts: object[] = []
+  const afterIds = new Set(after.map((p) => p.id))
+  const removed: string[] = []
+  for (const p of before) {
+    if (!afterIds.has(p.id)) removed.push(p.id)
+  }
+  for (const p of after) {
+    const sig = JSON.stringify({
+      email: p.email, phone: p.phone, discord: p.discord, notes: p.notes, sourceNotes: p.sourceNotes,
+    })
+    if (!bMap.has(p.id) || bMap.get(p.id) !== sig) upserts.push(privRow(p))
+  }
+  if (removed.length) {
+    await supabase.from('personnel_private').delete().in('personnel_id', removed)
+  }
+  if (upserts.length) {
+    const { error } = await supabase.from('personnel_private').upsert(upserts)
+    if (error) throw error
+  }
+}
+
 // ─── public API ──────────────────────────────────────────────────────────────
 
 export const supabaseStore = {
@@ -418,10 +460,11 @@ export const supabaseStore = {
     const db = emptyDatabase()
 
     const [
-      personnel, subdivisions, memberships, leadership, career, discipline,
+      personnel, privateRows, subdivisions, memberships, leadership, career, discipline,
       documents, training, cadets, pars, approvals, attachments, vacant, audit, settings,
     ] = await Promise.all([
       supabase.from('personnel').select('*'),
+      supabase.from('personnel_private').select('*'),
       supabase.from('subdivisions').select('*'),
       supabase.from('subdivision_memberships').select('*'),
       supabase.from('subdivision_leadership').select('*'),
@@ -438,7 +481,20 @@ export const supabaseStore = {
       supabase.from('system_settings').select('*'),
     ])
 
-    for (const r of personnel.data || []) db.personnel.push(pFrom(r))
+    const privMap = new Map<string, any>()
+    for (const r of privateRows.data || []) privMap.set(r.personnel_id, r)
+    for (const r of personnel.data || []) {
+      const p = pFrom(r)
+      const priv = privMap.get(p.id)
+      if (priv) {
+        p.email = priv.email || ''
+        p.phone = priv.phone || ''
+        p.discord = priv.discord_username || ''
+        p.notes = priv.notes || ''
+        p.sourceNotes = priv.source_notes || ''
+      }
+      db.personnel.push(p)
+    }
     for (const r of subdivisions.data || []) db.subdivisions.push(sFrom(r))
     for (const r of memberships.data || []) {
       const s = db.subdivisions.find((x) => x.id === r.subdivision_id)
@@ -480,6 +536,10 @@ export const supabaseStore = {
     if (isDevelopmentMode) return
 
     await diffWrite('personnel', before.personnel, after.personnel, pRow)
+    // Private rows are RLS-gated per record — a denied write must not fail the
+    // whole persist, so log and continue.
+    await syncPersonnelPrivate(before.personnel, after.personnel)
+      .catch((e) => console.error('personnel_private sync failed (RLS?)', e))
     await syncSubdivisions(before.subdivisions, after.subdivisions)
     await diffWrite('career_events', before.careerEvents, after.careerEvents, ceRow)
     await diffWrite('disciplinary_records', before.disciplinaryRecords, after.disciplinaryRecords, dRow)
