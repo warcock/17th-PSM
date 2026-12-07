@@ -3,10 +3,10 @@ import { Link, useNavigate } from 'react-router-dom'
 import gsap from 'gsap'
 import { useDatabase } from '../lib/store'
 import { useAuth } from '../contexts/AuthContext'
-import { PageHeader, StatusChip, SearchInput, Modal, Field, EmptyState, ComboSelect, Select, ComboOption } from '../components/ui'
+import { PageHeader, StatusChip, SearchInput, Modal, Field, EmptyState, GlideSelect, ComboOption } from '../components/ui'
 import { Personnel, PersonnelStatus } from '../types'
 import { createPersonnel } from '../lib/actions'
-import { can } from '../types'
+import { can, isRankLabel } from '../types'
 import { LayoutGrid, List, Plus, UserRound } from 'lucide-react'
 
 // deterministic pseudo-random for organic stacking
@@ -129,7 +129,7 @@ function NewPersonnelModal({ open, onClose, onCreated }: { open: boolean; onClos
   const [form, setForm] = useState({ callsign: '', fullName: '', rank: '', position: '', joinDate: '', discord: '', status: 'Active' as PersonnelStatus, notes: '' })
 
   const rankOptions: ComboOption[] = useMemo(
-    () => db ? [...new Set(db.personnel.map((p) => p.rank).filter(Boolean))].sort().map((r) => ({ value: r, label: r })) : [],
+    () => db ? [...new Set(db.personnel.map((p) => p.rank).filter((r) => r && isRankLabel(r)))].sort().map((r) => ({ value: r, label: r })) : [],
     [db],
   )
 
@@ -163,7 +163,7 @@ function NewPersonnelModal({ open, onClose, onCreated }: { open: boolean; onClos
             key={k}
             onClick={() => setKind(k)}
             className={`flex-1 rounded-lg border px-3 py-2.5 text-[13px] font-semibold transition-colors ${
-              kind === k ? 'border-navy bg-navyDeep text-paper' : 'border-line bg-surface text-inkSoft hover:border-muted'
+              kind === k ? 'border-navy bg-navyDeep text-cream' : 'border-line bg-surface text-inkSoft hover:border-muted'
             }`}
           >
             {k === 'officer' ? 'Sworn officer' : 'Cadet'}
@@ -173,9 +173,9 @@ function NewPersonnelModal({ open, onClose, onCreated }: { open: boolean; onClos
       <div className="grid grid-cols-2 gap-4">
         <Field label="Full name *"><input className="input" value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} placeholder="e.g. Jane Doe" /></Field>
         <Field label="Callsign / badge #"><input className="input" value={form.callsign} onChange={(e) => setForm({ ...form, callsign: e.target.value })} placeholder="e.g. 217" /></Field>
-        <Field label="Rank"><ComboSelect allowCustom options={rankOptions} value={form.rank} onChange={(v) => setForm({ ...form, rank: v })} placeholder="Type or pick a rank…" /></Field>
+        <Field label="Rank"><GlideSelect searchable allowCustom options={rankOptions} value={form.rank} onChange={(v) => setForm({ ...form, rank: v })} placeholder="Type or pick a rank…" /></Field>
         <Field label="Position / assignment">
-          <Select
+          <GlideSelect
             options={['Cadet', 'Officer', 'Supervisor', 'High Command', 'Lead Command'].map((s) => ({ value: s, label: s }))}
             value={form.position}
             onChange={(v) => setForm({ ...form, position: v })}
@@ -186,7 +186,7 @@ function NewPersonnelModal({ open, onClose, onCreated }: { open: boolean; onClos
         <Field label="Discord"><input className="input" value={form.discord} onChange={(e) => setForm({ ...form, discord: e.target.value })} /></Field>
         {kind === 'officer' && (
           <Field label="Status">
-            <Select
+            <GlideSelect
               options={['Active', 'LOA', 'Suspended', 'Inactive', 'Unknown'].map((s) => ({ value: s, label: s }))}
               value={form.status}
               onChange={(v) => setForm({ ...form, status: v as PersonnelStatus })}
@@ -261,7 +261,7 @@ export default function PersonnelArchive() {
     return { officers, cadets, bands, vacant: db.vacantPositions }
   }, [db, query, rankFilter, statusFilter, subFilter])
 
-  const ranks = useMemo(() => db ? [...new Set(db.personnel.map((p) => p.rank).filter(Boolean))].sort() : [], [db])
+  const ranks = useMemo(() => db ? [...new Set(db.personnel.map((p) => p.rank).filter((r) => r && isRankLabel(r)))].sort() : [], [db])
   const statuses = ['Active', 'LOA', 'Suspended', 'Inactive', 'Unknown']
 
   // active subdivision names per personnel record
@@ -303,13 +303,13 @@ export default function PersonnelArchive() {
             <div className="flex rounded-lg border border-line bg-surface p-0.5">
               <button
                 onClick={() => setView('archive')}
-                className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[12px] font-semibold transition-colors ${view === 'archive' ? 'bg-navyDeep text-paper' : 'text-muted hover:text-ink'}`}
+                className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[12px] font-semibold transition-colors ${view === 'archive' ? 'bg-navyDeep text-cream' : 'text-muted hover:text-ink'}`}
               >
                 <LayoutGrid size={13} /> Archive
               </button>
               <button
                 onClick={() => setView('register')}
-                className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[12px] font-semibold transition-colors ${view === 'register' ? 'bg-navyDeep text-paper' : 'text-muted hover:text-ink'}`}
+                className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[12px] font-semibold transition-colors ${view === 'register' ? 'bg-navyDeep text-cream' : 'text-muted hover:text-ink'}`}
               >
                 <List size={13} /> Register
               </button>
@@ -326,9 +326,9 @@ export default function PersonnelArchive() {
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-3 mb-7">
         <SearchInput value={query} onChange={setQuery} placeholder="Search name, callsign, rank, Discord…" className="w-72" />
-        <ComboSelect className="w-44" placeholder="All ranks" options={ranks.map((r) => ({ value: r, label: r }))} value={rankFilter} onChange={setRankFilter} />
-        <Select className="w-44" placeholder="All statuses" options={statuses.map((s) => ({ value: s, label: s }))} value={statusFilter} onChange={setStatusFilter} />
-        <Select
+        <GlideSelect searchable className="w-44" placeholder="All ranks" options={ranks.map((r) => ({ value: r, label: r }))} value={rankFilter} onChange={setRankFilter} />
+        <GlideSelect className="w-44" placeholder="All statuses" options={statuses.map((s) => ({ value: s, label: s }))} value={statusFilter} onChange={setStatusFilter} />
+        <GlideSelect
           className="w-52"
           placeholder="All subdivisions"
           options={db.subdivisions.map((s) => ({ value: s.id, label: s.name }))}

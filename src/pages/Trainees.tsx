@@ -3,7 +3,9 @@ import { useModuleTable } from '../lib/moduleDb'
 import { usePermissions } from '../lib/permissions'
 import { useDatabase } from '../lib/store'
 import { TraineeQueueRow, TRAINEE_STATUS_LABELS, TraineeStatus, waitingDuration, timezoneLocalTime, utcOffsetLabel } from '../types/recruitment'
-import { PageHeader, Modal, Field, SearchInput, EmptyState, StatusChip } from '../components/ui'
+import { PageHeader, Modal, Field, SearchInput, EmptyState, StatusChip, GlideSelect } from '../components/ui'
+import RubberSegment from '../components/RubberSegment'
+import { RS_FILTER_THEME } from './Pars'
 import { formatDate } from '../lib/seed'
 import { Plus, Play, CheckCircle2, UserX } from 'lucide-react'
 
@@ -69,15 +71,20 @@ export default function Trainees() {
         <div className="card p-4"><div className="text-[11px] uppercase tracking-micro text-muted">Completed</div><div className="font-serif text-[26px] font-semibold text-ink mt-1">{queue.rows.filter((t) => t.status === 'completed').length}</div></div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-3 mb-5">
+      <div className="sticky top-12 z-20 -mx-6 px-6 py-3 mb-5 bg-paper border-b border-lineSoft flex flex-wrap items-center gap-3">
         <SearchInput value={q} onChange={setQ} placeholder="Search trainees…" className="w-64" />
-        <div className="flex gap-1.5">
-          {(['waiting', 'in_training', 'completed', 'all'] as const).map((s) => (
-            <button key={s} onClick={() => setStatusFilter(s)} className={`chip cursor-pointer ${statusFilter === s ? 'bg-navyDeep text-paper' : 'bg-ivory text-inkSoft border border-line'}`}>
-              {s === 'all' ? 'All' : TRAINEE_STATUS_LABELS[s]}
-            </button>
-          ))}
-        </div>
+        <RubberSegment
+          items={[
+            { value: 'waiting', label: TRAINEE_STATUS_LABELS.waiting },
+            { value: 'in_training', label: TRAINEE_STATUS_LABELS.in_training },
+            { value: 'completed', label: TRAINEE_STATUS_LABELS.completed },
+            { value: 'all', label: 'All' },
+          ]}
+          value={statusFilter}
+          onChange={setStatusFilter}
+          aria-label="Filter trainees by status"
+          {...RS_FILTER_THEME}
+        />
       </div>
 
       {rows.length === 0 ? (
@@ -116,16 +123,16 @@ export default function Trainees() {
                   </td>
                   <td className="px-4 py-3.5">
                     {canManage ? (
-                      <select
-                        className="input !py-1 !px-2 text-[12px] w-40"
+                      <GlideSelect
+                        className="w-44"
+                        searchable
+                        options={[
+                          { value: '', label: '· Unassigned ·' },
+                          ...db?.personnel.filter((x) => x.kind === 'officer' && x.status === 'Active').map((o) => ({ value: o.id, label: o.fullName })) ?? [],
+                        ]}
                         value={t.assigned_fto_id || ''}
-                        onChange={(e) => queue.update(t.id, { assigned_fto_id: e.target.value || null, updated_at: new Date().toISOString() })}
-                      >
-                        <option value="">· Unassigned ·</option>
-                        {db?.personnel.filter((x) => x.kind === 'officer' && x.status === 'Active').map((o) => (
-                          <option key={o.id} value={o.id}>{o.fullName}</option>
-                        ))}
-                      </select>
+                        onChange={(v) => queue.update(t.id, { assigned_fto_id: v || null, updated_at: new Date().toISOString() })}
+                      />
                     ) : (
                       <span className="text-[12.5px] text-inkSoft">{ftoName(t.assigned_fto_id)}</span>
                     )}
@@ -192,10 +199,12 @@ function AddTraineeModal({ open, onClose, existing, personnel, onSave }: {
     <Modal open={open} onClose={onClose} title="Add to trainee list">
       <div className="space-y-4">
         <Field label="Personnel">
-          <select className="input" value={pid} onChange={(e) => setPid(e.target.value)}>
-            <option value="">Select…</option>
-            {candidates.map((p) => <option key={p.id} value={p.id}>{p.fullName} ({p.kind}{p.discord ? ` · ${p.discord}` : ''})</option>)}
-          </select>
+          <GlideSelect
+            searchable
+            options={[{ value: '', label: 'Select…' }, ...candidates.map((p) => ({ value: p.id, label: `${p.fullName} (${p.kind}${p.discord ? ` · ${p.discord}` : ''})` }))]}
+            value={pid}
+            onChange={setPid}
+          />
         </Field>
         <Field label="Timezone (IANA)" hint="e.g. America/New_York, Europe/London, UTC+7"><input className="input" value={timezone} onChange={(e) => setTimezone(e.target.value)} placeholder="e.g. Europe/London" /></Field>
         <Field label="Availability"><input className="input" value={availability} onChange={(e) => setAvailability(e.target.value)} placeholder="e.g. Weekday evenings UTC" /></Field>

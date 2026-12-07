@@ -4,50 +4,53 @@
 
 /* ─── Theme tokens ─────────────────────────────────────────────────────────── */
 :root {
-  --c-paper: 245 241 232;
-  --c-surface: 253 252 247;
-  --c-ivory: 239 233 220;
-  --c-sand: 231 223 205;
-  --c-line: 221 213 196;
-  --c-lineSoft: 233 226 211;
-  --c-ink: 32 36 44;
-  --c-inkSoft: 74 79 88;
-  --c-muted: 125 118 99;
-  --c-navy: 46 63 85;
-  --c-navyDeep: 31 44 62;
-  --c-accent: 51 85 126;
-  --c-accentSoft: 228 233 240;
-  --c-sage: 63 125 84;
-  --c-sageSoft: 226 236 223;
-  --c-amber: 160 106 31;
-  --c-amberSoft: 244 232 208;
-  --c-brick: 160 61 61;
-  --c-brickSoft: 243 224 222;
-  --c-slateblue: 91 122 158;
+  /* institutional neutral + deep navy */
+  --c-paper: 240 242 245;
+  --c-surface: 255 255 255;
+  --c-ivory: 247 248 250;
+  --c-sand: 228 231 235;
+  --c-line: 203 209 217;
+  --c-lineSoft: 229 232 237;
+  --c-ink: 17 24 39;
+  --c-inkSoft: 51 65 85;
+  --c-muted: 100 116 139;
+  --c-navy: 22 48 79;
+  --c-navyDeep: 10 28 51;
+  --c-accent: 30 64 104;
+  --c-accentSoft: 226 234 242;
+  --c-sage: 21 110 60;
+  --c-sageSoft: 224 240 229;
+  --c-amber: 146 96 22;
+  --c-amberSoft: 250 240 214;
+  --c-brick: 168 50 50;
+  --c-brickSoft: 250 229 228;
+  --c-slateblue: 70 100 140;
+  /* fixed "paper" light · stays light in both themes (text on navy) */
+  --c-cream: 245 240 230;
   color-scheme: light;
 }
 
 .dark {
-  --c-paper: 17 20 26;
-  --c-surface: 24 28 36;
-  --c-ivory: 33 38 48;
-  --c-sand: 44 50 61;
-  --c-line: 56 64 78;
-  --c-lineSoft: 43 49 60;
-  --c-ink: 233 230 221;
-  --c-inkSoft: 183 179 167;
-  --c-muted: 143 138 123;
-  --c-navy: 56 76 102;
-  --c-navyDeep: 10 14 20;
-  --c-accent: 139 166 196;
-  --c-accentSoft: 29 41 55;
-  --c-sage: 116 171 132;
-  --c-sageSoft: 26 41 32;
-  --c-amber: 207 154 74;
-  --c-amberSoft: 50 40 24;
-  --c-brick: 212 115 107;
-  --c-brickSoft: 50 30 30;
-  --c-slateblue: 125 151 181;
+  --c-paper: 14 19 26;
+  --c-surface: 22 28 37;
+  --c-ivory: 29 36 47;
+  --c-sand: 41 50 63;
+  --c-line: 56 67 82;
+  --c-lineSoft: 42 51 64;
+  --c-ink: 229 233 240;
+  --c-inkSoft: 176 186 200;
+  --c-muted: 130 142 158;
+  --c-navy: 64 96 132;
+  --c-navyDeep: 7 14 25;
+  --c-accent: 122 162 205;
+  --c-accentSoft: 22 34 48;
+  --c-sage: 110 180 130;
+  --c-sageSoft: 20 38 30;
+  --c-amber: 212 160 80;
+  --c-amberSoft: 45 36 22;
+  --c-brick: 214 110 105;
+  --c-brickSoft: 45 28 28;
+  --c-slateblue: 130 152 180;
   color-scheme: dark;
 }
 
@@ -95,42 +98,42 @@
 
 @layer components {
   .eyebrow {
-    @apply text-[10.5px] font-semibold uppercase tracking-micro text-muted;
+    @apply text-[10px] font-semibold uppercase tracking-[0.12em] text-muted;
   }
 
   .card {
-    @apply bg-surface border border-lineSoft rounded-xl shadow-card;
+    @apply bg-surface border border-line rounded-md;
   }
 
   .btn {
-    @apply inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-[13px] font-semibold transition-all duration-150 select-none cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed;
+    @apply inline-flex items-center gap-1.5 rounded px-3 py-2 text-[13px] font-medium transition-colors duration-100 select-none cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed;
   }
   .btn-primary {
-    @apply btn bg-navy text-paper hover:bg-navyDeep shadow-sm;
+    @apply btn bg-navy text-white hover:bg-navyDeep;
   }
   .btn-ghost {
-    @apply btn border border-line bg-surface text-inkSoft hover:border-muted hover:text-ink;
+    @apply btn border border-line bg-surface text-inkSoft hover:border-muted hover:text-ink hover:bg-ivory/60;
   }
   .btn-danger {
-    @apply btn border border-brick/30 bg-brickSoft text-brick hover:bg-brick hover:text-white;
+    @apply btn border border-brick/40 bg-brickSoft text-brick hover:bg-brick hover:text-white;
   }
   .btn-sm {
-    @apply px-2.5 py-1.5 text-[12px] rounded-md;
+    @apply px-2.5 py-1.5 text-[12px];
   }
 
   .input {
-    @apply w-full rounded-lg border border-line bg-surface px-3 py-2 text-[13.5px] text-ink placeholder:text-muted/70 focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/15 transition;
+    @apply w-full rounded border border-line bg-surface px-3 py-2 text-[13px] text-ink placeholder:text-muted/70 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/30 transition;
   }
   .label {
-    @apply block text-[11px] font-semibold uppercase tracking-micro text-muted mb-1.5;
+    @apply block text-[11px] font-semibold uppercase tracking-[0.08em] text-muted mb-1.5;
   }
 
   .chip {
-    @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-semibold tracking-wide;
+    @apply inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-[10.5px] font-semibold tracking-wide;
   }
 
   .th {
-    @apply text-left text-[10.5px] font-semibold uppercase tracking-micro text-muted px-4 py-2.5 border-b border-lineSoft whitespace-nowrap;
+    @apply text-left text-[10.5px] font-semibold uppercase tracking-[0.1em] text-muted px-4 py-2.5 border-b border-line whitespace-nowrap bg-ivory/60;
   }
   .td {
     @apply px-4 py-3 text-[13px] text-inkSoft align-middle;
@@ -157,10 +160,8 @@
 
   /* dossier document paper */
   .paper-doc {
-    background:
-      linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0) 120px),
-      rgb(var(--c-surface));
-    box-shadow: 0 1px 2px rgba(0,0,0,0.15), 0 12px 32px -10px rgba(0,0,0,0.3);
+    background: rgb(var(--c-surface));
+    border: 1px solid rgb(var(--c-line));
   }
 
   /* folder tab shape */
@@ -180,8 +181,8 @@
     right: -3px;
     top: 30px;
     bottom: -4px;
-    background: #e7dab9;
-    border: 1px solid #d2c09a;
+    background: #ddcba6;
+    border: 1px solid #c4ad7c;
     border-radius: 3px 5px 5px 4px;
     transform: rotate(1.1deg);
     box-shadow: 0 10px 20px -12px rgba(60, 50, 30, 0.4);
@@ -215,9 +216,9 @@
     align-items: flex-end;
     justify-content: center;
     padding-bottom: 6px;
-    background-color: #f8f0dd;
+    background-color: #efdcae;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.45 0 0 0 0 0.38 0 0 0 0 0.22 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
-    border: 1px solid #d5c49e;
+    border: 1px solid #c9b184;
     border-bottom: none;
     border-radius: 5px 5px 0 0;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
@@ -246,13 +247,13 @@
     margin-top: -3px;
     padding: 13px 14px 12px;
     min-height: 138px;
-    background-color: #f4ebd6;
+    background-color: #ecd9ab;
     background-image:
       url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.45 0 0 0 0 0.38 0 0 0 0 0.22 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E"),
       linear-gradient(180deg, rgba(146, 122, 78, 0.16) 0px, rgba(146, 122, 78, 0.16) 9px, transparent 9px),
       repeating-linear-gradient(180deg, rgba(122, 102, 64, 0.05) 0px, rgba(122, 102, 64, 0.05) 1px, transparent 1px, transparent 7px);
-    border: 1px solid #d8c8a2;
-    border-top-color: #cbb98f;
+    border: 1px solid #bfa877;
+    border-top-color: #ab9163;
     border-radius: 2px 5px 4px 4px / 3px 4px 5px 3px;
     box-shadow:
       inset 0 -5px 0 -4px rgba(146, 122, 78, 0.18),
@@ -298,7 +299,7 @@
     border-radius: 9999px;
     flex-shrink: 0;
     box-shadow:
-      0 0 0 2px #f4ebd6,
+      0 0 0 2px #ecd9ab,
       0 0 0 3px rgba(122, 102, 64, 0.18);
   }
   .dark .mf-dot {
@@ -319,9 +320,10 @@
   }
 
   .mf-name {
-    font-family: 'Fraunces', Georgia, serif;
+    font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
     font-size: 15.5px;
     font-weight: 600;
+    letter-spacing: -0.01em;
     line-height: 1.25;
     color: rgb(var(--c-ink));
   }
@@ -410,5 +412,74 @@
 @media print {
   body * {
     visibility: hidden;
+  }
+}
+
+
+/* ─── Login · orbital trust ring ──────────────────────────────────────────── */
+.orbit-stage {
+  position: relative;
+  width: 290px;
+  height: 290px;
+  flex: none;
+}
+.orbit-ring {
+  position: absolute;
+  border-radius: 9999px;
+  border: 1px solid rgb(245 240 230 / 0.16);
+}
+.orbit-ring--dashed { border-style: dashed; border-color: rgb(245 240 230 / 0.28); }
+.orbit-rotor {
+  position: absolute;
+  inset: 0;
+  animation: orbit-rot 32s linear infinite;
+}
+.orbit-rotor--rev {
+  animation: orbit-rot 22s linear infinite reverse;
+}
+@keyframes orbit-rot {
+  to { transform: rotate(360deg); }
+}
+.orbit-sat {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: rotate(var(--a)) translateY(calc(var(--r) * -1));
+}
+.orbit-face {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: rgb(245 240 230 / 0.08);
+  border: 1px solid rgb(245 240 230 / 0.22);
+  color: rgb(245 240 230 / 0.85);
+  animation: orbit-rot 32s linear infinite reverse;
+}
+.orbit-rotor--rev .orbit-face {
+  animation: orbit-rot 22s linear infinite;
+}
+.orbit-center {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.orbit-core {
+  width: 84px;
+  height: 84px;
+  border-radius: 9999px;
+  display: grid;
+  place-items: center;
+  background: rgb(245 240 230 / 0.07);
+  border: 1px solid rgb(245 240 230 / 0.25);
+  box-shadow: 0 0 0 14px rgb(245 240 230 / 0.03), 0 0 0 30px rgb(245 240 230 / 0.02);
+  color: rgb(245 240 230 / 0.9);
+}
+@media (prefers-reduced-motion: reduce) {
+  .orbit-rotor,
+  .orbit-face {
+    animation: none;
   }
 }

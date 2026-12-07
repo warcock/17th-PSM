@@ -250,27 +250,27 @@ export default function Dashboard() {
         }
       />
 
-      {/* ── Ledger strip · editorial stats, not cards ── */}
-      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 border-y border-lineSoft divide-x divide-lineSoft/70">
+      {/* ── Command strip · bordered stat ledger ── */}
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 border border-line divide-x divide-line bg-surface">
         {headline.map((h) => (
           <Link
             key={h.label}
             to={h.to || '/'}
-            className="group px-5 py-5 first:pl-0 hover:bg-surface/70 transition-colors"
+            className="group px-4 py-4 hover:bg-ivory/60 transition-colors"
           >
-            <div className="font-serif text-[34px] font-semibold leading-none text-ink tabular-nums group-hover:text-accent transition-colors">
+            <div className="text-[26px] font-semibold leading-none text-ink tabular-nums tracking-tight group-hover:text-accent transition-colors">
               {h.value}
             </div>
-            <div className="text-[11px] font-semibold uppercase tracking-micro text-muted mt-2">{h.label}</div>
+            <div className="text-[10px] font-semibold uppercase tracking-[0.1em] text-muted mt-1.5">{h.label}</div>
             {h.sub && <div className="text-[11px] text-muted/80 mt-0.5">{h.sub}</div>}
           </Link>
         ))}
       </div>
 
       {/* ── Main grid ── */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-8 mt-8">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 mt-6">
         {/* Left · activity + requests */}
-        <div className="xl:col-span-7 space-y-8">
+        <div className="xl:col-span-7 space-y-6">
           {/* Recent personnel activity */}
           <section>
             <SectionLabel right={<Link to="/career" className="link text-[12px] inline-flex items-center gap-1">Full register <ArrowRight size={13} /></Link>}>
@@ -332,7 +332,7 @@ export default function Dashboard() {
         </div>
 
         {/* Right · leave, hours, discipline */}
-        <div className="xl:col-span-5 space-y-8">
+        <div className="xl:col-span-5 space-y-6">
           {/* Officers on leave */}
           <section>
             <SectionLabel right={<Link to="/personnel" className="link text-[12px] inline-flex items-center gap-1">Files <ArrowRight size={13} /></Link>}>
@@ -372,7 +372,7 @@ export default function Dashboard() {
               {topTroopers.map(({ p, minutes, last }, i) => (
                 <li key={p.id}>
                   <Link to={`/personnel/${p.id}`} className="flex items-center gap-3 py-2.5 hover:bg-ivory/40 -mx-2 px-2 rounded-md transition-colors">
-                    <span className={`font-serif text-[20px] font-semibold w-7 text-center tabular-nums ${i === 0 ? 'text-amber' : i < 3 ? 'text-ink' : 'text-muted'}`}>
+                    <span className={`text-[15px] font-semibold w-6 text-center tabular-nums ${i === 0 ? 'text-amber' : i < 3 ? 'text-ink' : 'text-muted'}`}>
                       {i + 1}
                     </span>
                     <div className="min-w-0 flex-1">
@@ -381,7 +381,7 @@ export default function Dashboard() {
                         {[p.rank || 'Trooper', p.callsign ? `#${p.callsign}` : '', last ? `last +${fmtMinutes(entryMinutes(last))} ${last.created_at ? fmtDay(last.created_at) : ''}`.trim() : ''].filter(Boolean).join(' · ')}
                       </div>
                     </div>
-                    <span className="font-serif text-[20px] font-semibold tabular-nums text-ink">{fmtMinutes(minutes)}</span>
+                    <span className="text-[15px] font-semibold tabular-nums text-ink">{fmtMinutes(minutes)}</span>
                     <span className="text-[9.5px] font-semibold uppercase tracking-micro text-muted w-8 text-right">total</span>
                   </Link>
                 </li>

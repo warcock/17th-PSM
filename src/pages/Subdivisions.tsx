@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useDatabase } from '../lib/store'
 import { useAuth } from '../contexts/AuthContext'
-import { PageHeader, StatusChip, Field, Modal, EmptyState } from '../components/ui'
+import { PageHeader, StatusChip, Field, Modal, EmptyState, GlideSelect } from '../components/ui'
 import { personById, formatDate } from '../lib/seed'
 import { createSubdivision, updateSubdivision, addMember, removeMember, appointLeader, removeLeader } from '../lib/actions'
 import { can, Subdivision } from '../types'
@@ -77,13 +77,19 @@ function SubdivisionCard({ s, canManage }: { s: Subdivision; canManage: boolean 
         )}
         {leaderOpen && canManage && (
           <div className="flex flex-wrap items-end gap-2 mt-2.5">
-            <select className="input w-48" value={selLeader} onChange={(e) => setSelLeader(e.target.value)}>
-              <option value="">Select officer…</option>
-              {db.personnel.filter((p) => p.status === 'Active').map((p) => <option key={p.id} value={p.id}>{p.fullName} (#{p.callsign})</option>)}
-            </select>
-            <select className="input w-40" value={selTitle} onChange={(e) => setSelTitle(e.target.value)}>
-              {['Commander', 'Deputy Commander', 'Chief', 'Deputy Chief', 'Supervisor', 'Lead'].map((t) => <option key={t}>{t}</option>)}
-            </select>
+            <GlideSelect
+              className="w-48"
+              searchable
+              options={[{ value: '', label: 'Select officer…' }, ...db.personnel.filter((p) => p.status === 'Active').map((p) => ({ value: p.id, label: `${p.fullName} (#${p.callsign})` }))]}
+              value={selLeader}
+              onChange={setSelLeader}
+            />
+            <GlideSelect
+              className="w-40"
+              options={['Commander', 'Deputy Commander', 'Chief', 'Deputy Chief', 'Supervisor', 'Lead'].map((t) => ({ value: t, label: t }))}
+              value={selTitle}
+              onChange={setSelTitle}
+            />
             <button className="btn-primary btn-sm" disabled={!selLeader} onClick={() => {
               mutate((d) => appointLeader(d, s.id, selLeader, selTitle), audit('subdivision.leader.appoint', `Appointed leader in ${s.name}`))
               setSelLeader('')
@@ -104,10 +110,13 @@ function SubdivisionCard({ s, canManage }: { s: Subdivision; canManage: boolean 
         </div>
         {memberOpen && canManage && (
           <div className="flex flex-wrap items-end gap-2 mb-3 rounded-lg bg-ivory/50 border border-lineSoft p-3">
-            <select className="input w-52" value={selMember} onChange={(e) => setSelMember(e.target.value)}>
-              <option value="">Select officer…</option>
-              {eligible.map((p) => <option key={p.id} value={p.id}>{p.fullName} (#{p.callsign})</option>)}
-            </select>
+            <GlideSelect
+              className="w-52"
+              searchable
+              options={[{ value: '', label: 'Select officer…' }, ...eligible.map((p) => ({ value: p.id, label: `${p.fullName} (#${p.callsign})` }))]}
+              value={selMember}
+              onChange={setSelMember}
+            />
             <input className="input w-32" value={selRole} onChange={(e) => setSelRole(e.target.value)} placeholder="Role" />
             <button className="btn-primary btn-sm" disabled={!selMember} onClick={() => {
               mutate((d) => addMember(d, s.id, selMember, selRole), audit('subdivision.member.add', `Added member to ${s.name}`))
@@ -143,9 +152,11 @@ function SubdivisionCard({ s, canManage }: { s: Subdivision; canManage: boolean 
           <div className="grid grid-cols-2 gap-3">
             <Field label="Minimum rank"><input className="input" value={minRank} onChange={(e) => setMinRank(e.target.value)} placeholder="e.g. Officer" /></Field>
             <Field label="Status">
-              <select className="input" value={s.status} onChange={(e) => mutate((d) => updateSubdivision(d, s.id, { status: e.target.value as any }), audit('subdivision.update', `Updated ${s.name}`))}>
-                {['Active', 'Inactive', 'Forming'].map((x) => <option key={x}>{x}</option>)}
-              </select>
+              <GlideSelect
+                options={['Active', 'Inactive', 'Forming'].map((x) => ({ value: x, label: x }))}
+                value={s.status}
+                onChange={(v) => mutate((d) => updateSubdivision(d, s.id, { status: v as any }), audit('subdivision.update', `Updated ${s.name}`))}
+              />
             </Field>
           </div>
           <div className="flex justify-end gap-2">

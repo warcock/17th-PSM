@@ -11,7 +11,7 @@ import {
 } from '../types/records'
 import { Personnel, PersonnelActionRequest, PAR_TYPE_LABELS } from '../types'
 import { formatDate, todayISO } from '../lib/seed'
-import { Field, Modal, EmptyState, StatusChip, Select } from './ui'
+import { Field, Modal, EmptyState, StatusChip, GlideSelect } from './ui'
 import { Award, Star, Lock, Plus, Pencil, History as HistoryIcon, UserPlus, Trash2 } from 'lucide-react'
 
 const nowISO = () => new Date().toISOString()
@@ -142,7 +142,7 @@ function CertModal({ open, initial, personnelId, types, actor, onClose, onSave }
     <Modal open={open} onClose={onClose} title={initial ? 'Edit certification' : 'Add certification'}>
       <div className="space-y-4">
         <Field label="Certification">
-          <Select
+          <GlideSelect
             options={[...types.map((t) => ({ value: t.id, label: t.name })), { value: '__custom__', label: 'Custom…' }]}
             value={f.certification_type_id}
             onChange={(v) => setF({ ...f, certification_type_id: v })}
@@ -151,7 +151,7 @@ function CertModal({ open, initial, personnelId, types, actor, onClose, onSave }
         {isCustom && <Field label="Name"><input className="input" value={f.custom_name} onChange={(e) => setF({ ...f, custom_name: e.target.value })} /></Field>}
         <div className="grid grid-cols-2 gap-3">
           <Field label="Status">
-            <Select
+            <GlideSelect
               options={Object.entries(CERT_STATUS).map(([k, v]) => ({ value: k, label: v }))}
               value={f.status}
               onChange={(v) => setF({ ...f, status: v as CertificationStatus })}
@@ -200,7 +200,7 @@ export function PerformanceSection({ p, pars }: { p: Personnel; pars: PersonnelA
         <div className="space-y-3 max-w-3xl">
           {timeline.map((item) => item.kind === 'par' ? (
             <Link key={`par-${item.par!.id}`} to={`/pars/${item.par!.id}`} className="paper-doc rounded-xl p-5 flex items-center gap-4 hover:border-accent/40 transition-colors">
-              <div className="w-9 h-9 rounded-lg bg-navyDeep text-paper flex items-center justify-center shrink-0"><Star size={14} /></div>
+              <div className="w-9 h-9 rounded-lg bg-navyDeep text-cream flex items-center justify-center shrink-0"><Star size={14} /></div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="font-semibold text-ink text-[14px]">{PAR_TYPE_LABELS[item.par!.type]}</span>
@@ -273,7 +273,7 @@ function PerfModal({ open, initial, personnelId, pars, onClose, onSave }: {
       <div className="space-y-4">
         <div className="grid grid-cols-2 gap-3">
           <Field label="Record type">
-            <Select
+            <GlideSelect
               options={Object.entries(PERF_LABELS).map(([k, v]) => ({ value: k, label: v }))}
               value={f.record_type}
               onChange={(v) => setF({ ...f, record_type: v as PerformanceRecordType })}
@@ -282,7 +282,7 @@ function PerfModal({ open, initial, personnelId, pars, onClose, onSave }: {
           <Field label="Date"><input type="date" className="input" value={f.record_date} onChange={(e) => setF({ ...f, record_date: e.target.value })} /></Field>
           <Field label="Submitted / issued by"><input className="input" value={f.submitted_by} onChange={(e) => setF({ ...f, submitted_by: e.target.value })} /></Field>
           <Field label="Related PAR">
-            <Select
+            <GlideSelect
               placeholder="· None ·"
               options={pars.map((p) => ({ value: p.id, label: `${p.ref} · ${PAR_TYPE_LABELS[p.type]}` }))}
               value={f.par_id}
@@ -555,7 +555,7 @@ export function AccessGrantsPanel({ p }: { p: Personnel }) {
             <input className="input w-64 font-mono text-[12px]" value={f.target} onChange={(e) => setF({ ...f, target: e.target.value.trim() })} placeholder="uuid or personnel id" />
           </Field>
           <Field label="Level">
-            <Select
+            <GlideSelect
               className="w-32"
               options={[{ value: 'view', label: 'View' }, { value: 'personal', label: 'Personal' }, { value: 'edit', label: 'Edit' }]}
               value={f.access}

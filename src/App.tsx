@@ -2,6 +2,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import { AuthProvider, useAuth } from './contexts/AuthContext'
 import { DatabaseProvider, useDatabase } from './lib/store'
 import { usePermissions } from './lib/permissions'
+import { ToastProvider } from './lib/toast'
 import Layout from './components/Layout'
 import Dashboard from './pages/Dashboard'
 import PersonnelArchive from './pages/PersonnelArchive'
@@ -35,7 +36,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
     return (
       <div className="min-h-screen bg-paper flex flex-col items-center justify-center gap-4">
         <div className="w-10 h-10 rounded-xl bg-navyDeep flex items-center justify-center">
-          <FolderOpen size={18} className="text-paper" />
+          <FolderOpen size={18} className="text-cream" />
         </div>
         <div className="text-[12px] uppercase tracking-micro text-muted font-semibold">Opening records…</div>
       </div>
@@ -71,6 +72,7 @@ function App() {
   return (
     <AuthProvider>
       <DatabaseProvider>
+        <ToastProvider>
         <Router>
           <Routes>
             <Route path="/login" element={<Login />} />
@@ -118,6 +120,7 @@ function App() {
             </Route>
           </Routes>
         </Router>
+        </ToastProvider>
       </DatabaseProvider>
     </AuthProvider>
   )

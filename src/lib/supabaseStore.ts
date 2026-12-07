@@ -276,6 +276,7 @@ const atRow = (parId: string, a: PersonnelActionRequest['attachments'][number]) 
   par_id: parId,
   name: a.name,
   size: a.size,
+  kind: a.kind || 'document',
   uploaded_at: a.uploadedAt,
 })
 
@@ -516,7 +517,7 @@ export const supabaseStore = {
     }
     for (const r of attachments.data || []) {
       const p = db.pars.find((x) => x.id === r.par_id)
-      if (p) p.attachments.push({ name: r.name, size: r.size || '·', uploadedAt: r.uploaded_at })
+      if (p) p.attachments.push({ name: r.name, size: r.size || '·', uploadedAt: r.uploaded_at, kind: r.kind || 'document' })
     }
     for (const r of vacant.data || []) db.vacantPositions.push(vacFrom(r))
     for (const r of audit.data || []) db.audit.push(audFrom(r))

@@ -90,7 +90,7 @@ export default function ResignedPersonnel() {
                 <tr key={p.id} className="hover:bg-ivory/40 transition-colors">
                   <td className="td">
                     <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-full bg-navyDeep text-paper text-[11px] font-bold flex items-center justify-center shrink-0">
+                      <div className="w-8 h-8 rounded-full bg-navyDeep text-cream text-[11px] font-bold flex items-center justify-center shrink-0">
                         {p.fullName.split(' ').map((n) => n[0]).slice(0, 2).join('')}
                       </div>
                       <div>

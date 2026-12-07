@@ -32,17 +32,18 @@ export default {
         brick: v('brick'),
         brickSoft: v('brickSoft'),
         slateblue: v('slateblue'),
+        cream: v('cream'),
       },
       fontFamily: {
-        serif: ['Fraunces', 'Georgia', 'serif'],
+        serif: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
         sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
         mono: ['"IBM Plex Mono"', 'ui-monospace', 'monospace'],
       },
       boxShadow: {
-        card: '0 1px 2px rgba(0,0,0,0.18), 0 4px 16px -4px rgba(0,0,0,0.28)',
-        lift: '0 2px 4px rgba(0,0,0,0.2), 0 12px 32px -8px rgba(0,0,0,0.4)',
-        folder: '0 1px 1px rgba(0,0,0,0.2), 0 8px 20px -6px rgba(0,0,0,0.35)',
-        dossier: '0 2px 6px rgba(0,0,0,0.25), 0 24px 60px -12px rgba(0,0,0,0.55)',
+        card: '0 1px 2px rgba(15,23,42,0.06)',
+        lift: '0 2px 6px rgba(15,23,42,0.10)',
+        folder: '0 1px 2px rgba(15,23,42,0.08)',
+        dossier: '0 8px 30px -12px rgba(15,23,42,0.28)',
       },
       letterSpacing: {
         micro: '0.14em',

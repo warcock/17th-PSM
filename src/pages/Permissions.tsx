@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useDatabase } from '../lib/store'
 import { useAuth } from '../contexts/AuthContext'
-import { PageHeader, Modal, Field } from '../components/ui'
+import { PageHeader, Modal, Field, GlideSelect } from '../components/ui'
 import {
   PERMISSIONS, PermissionDef, PermissionRule, RuleScopeType,
   USER_ROLES, usePermissionMatrix,
@@ -216,10 +216,11 @@ function AddRuleModal({
             {scopeType === 'user' ? (
               <input className="input font-mono text-[12px]" value={scopeValue} onChange={(e) => setScopeValue(e.target.value.trim())} placeholder="xxxxxxxx-xxxx-…" />
             ) : (
-              <select className="input" value={scopeValue} onChange={(e) => setScopeValue(e.target.value)}>
-                <option value="">Select…</option>
-                {scopeOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-              </select>
+              <GlideSelect
+                options={[{ value: '', label: 'Select…' }, ...scopeOptions]}
+                value={scopeValue}
+                onChange={setScopeValue}
+              />
             )}
             {scopeType === 'subdivision' && subdivisions.length === 0 && (
               <div className="text-[11px] text-amber mt-1">No subdivisions found · create them under Subdivisions first.</div>

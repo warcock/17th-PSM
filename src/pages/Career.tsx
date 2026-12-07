@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useDatabase } from '../lib/store'
-import { PageHeader, SearchInput, EmptyState } from '../components/ui'
+import { PageHeader, SearchInput, EmptyState, GlideSelect } from '../components/ui'
 import { personById, formatDate } from '../lib/seed'
 import { CAREER_EVENT_LABELS, CareerEventType } from '../types'
 import { History } from 'lucide-react'
@@ -48,10 +48,12 @@ export default function Career() {
 
       <div className="flex flex-wrap items-center gap-3 mb-6">
         <SearchInput value={query} onChange={setQuery} placeholder="Search events or personnel…" className="w-80" />
-        <select className="input w-auto" value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
-          <option value="">All event types</option>
-          {Object.entries(CAREER_EVENT_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-        </select>
+        <GlideSelect
+          className="w-52"
+          options={[{ value: '', label: 'All event types' }, ...Object.entries(CAREER_EVENT_LABELS).map(([k, v]) => ({ value: k, label: v }))]}
+          value={typeFilter}
+          onChange={setTypeFilter}
+        />
         <span className="text-[12px] text-muted ml-auto">{events.length} events</span>
       </div>
 

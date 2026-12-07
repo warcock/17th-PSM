@@ -4,6 +4,8 @@ import { usePermissions } from '../lib/permissions'
 import { useAuth } from '../contexts/AuthContext'
 import { ApplicantRestrictionRow, restrictionStatus, restrictionDaysRemaining, restrictionEligibleOn, RESTRICTION_DAYS } from '../types/recruitment'
 import { PageHeader, Modal, Field, SearchInput, EmptyState, StatusChip } from '../components/ui'
+import RubberSegment from '../components/RubberSegment'
+import { RS_FILTER_THEME } from './Pars'
 import { formatDate } from '../lib/seed'
 import { Plus, Unlock } from 'lucide-react'
 
@@ -59,15 +61,20 @@ export default function Blacklist() {
         <div className="card p-4"><div className="text-[11px] uppercase tracking-micro text-muted">Expired / lifted</div><div className="font-serif text-[26px] font-semibold text-muted mt-1">{counts.expired}</div></div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-3 mb-5">
+      <div className="sticky top-12 z-20 -mx-6 px-6 py-3 mb-5 bg-paper border-b border-lineSoft flex flex-wrap items-center gap-3">
         <SearchInput value={q} onChange={setQ} placeholder="Search name, Discord ID, reason…" className="w-72" />
-        <div className="flex gap-1.5">
-          {(['all', 'Active Restriction', 'Eligible to Reapply', 'Expired'] as const).map((s) => (
-            <button key={s} onClick={() => setFilter(s)} className={`chip cursor-pointer ${filter === s ? 'bg-navyDeep text-paper' : 'bg-ivory text-inkSoft border border-line'}`}>
-              {s === 'all' ? 'All' : s}
-            </button>
-          ))}
-        </div>
+        <RubberSegment
+          items={[
+            { value: 'all', label: 'All' },
+            { value: 'Active Restriction', label: 'Active Restriction' },
+            { value: 'Eligible to Reapply', label: 'Eligible to Reapply' },
+            { value: 'Expired', label: 'Expired' },
+          ]}
+          value={filter}
+          onChange={setFilter}
+          aria-label="Filter blacklist by status"
+          {...RS_FILTER_THEME}
+        />
       </div>
 
       {rows.length === 0 ? (

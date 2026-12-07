@@ -9,8 +9,10 @@ import {
   ApplicantRestrictionRow, APPLICATION_STATUS_LABELS, ApplicationStatus,
   restrictionEligibleOn, restrictionStatus, RESTRICTION_DAYS,
 } from '../types/recruitment'
-import { Modal, Field, EmptyState, StatusChip, DefRow } from '../components/ui'
+import { Modal, Field, EmptyState, StatusChip, DefRow, GlideSelect } from '../components/ui'
 import { formatDate } from '../lib/seed'
+import { useToast } from '../lib/toast'
+import FuseButton from '../components/FuseButton'
 import { addCareerEvent } from '../lib/actions'
 import {
   ArrowLeft, UserCheck, CalendarClock, MessageSquareQuote,
@@ -36,7 +38,7 @@ export default function ApplicationDossier() {
   const [reviewModal, setReviewModal] = useState(false)
   const [decisionModal, setDecisionModal] = useState<'accept' | 'deny' | null>(null)
   const [statusPick, setStatusPick] = useState('')
-  const [toast, setToast] = useState('')
+  const flash = useToast()
 
   const app = apps.rows.find((a) => a.id === id)
   const appInterviews = interviews.rows.filter((i) => i.application_id === id)
@@ -53,8 +55,6 @@ export default function ApplicationDossier() {
   const cadet = app?.cadet_id ? db?.personnel.find((x) => x.id === app.cadet_id) : null
 
   const officers = useMemo(() => db?.personnel.filter((x) => x.kind === 'officer' && x.status === 'Active') ?? [], [db])
-
-  const flash = (msg: string) => { setToast(msg); setTimeout(() => setToast(''), 4000) }
 
   const saveStatus = async (status: ApplicationStatus) => {
     if (!app) return
@@ -167,15 +167,21 @@ export default function ApplicationDossier() {
         {canEdit && isOpen && (
           <div className="mt-5 pt-4 border-t border-lineSoft flex flex-wrap items-center gap-3">
             <Field label="Set status">
-              <select className="input w-52" value={statusPick || app.status} onChange={(e) => { setStatusPick(e.target.value); void saveStatus(e.target.value as ApplicationStatus) }}>
-                {Object.entries(APPLICATION_STATUS_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-              </select>
+              <GlideSelect
+                className="w-52"
+                options={Object.entries(APPLICATION_STATUS_LABELS).map(([k, v]) => ({ value: k, label: v }))}
+                value={statusPick || app.status}
+                onChange={(v) => { setStatusPick(v); void saveStatus(v as ApplicationStatus) }}
+              />
             </Field>
             <Field label="Interviewer">
-              <select className="input w-52" value={app.assigned_interviewer} onChange={(e) => void assignInterviewer(e.target.value)}>
-                <option value="">· Unassigned ·</option>
-                {officers.map((o) => <option key={o.id} value={o.id}>{o.fullName} (#{o.callsign || '·'})</option>)}
-              </select>
+              <GlideSelect
+                className="w-52"
+                searchable
+                options={[{ value: '', label: '· Unassigned ·' }, ...officers.map((o) => ({ value: o.id, label: `${o.fullName} (#${o.callsign || '·'})` }))]}
+                value={app.assigned_interviewer}
+                onChange={(v) => void assignInterviewer(v)}
+              />
             </Field>
             <div className="ml-auto flex gap-2">
               <button className="btn-ghost btn-sm" onClick={() => setInterviewModal('new')}><CalendarClock size={13} /> Add interview</button>
@@ -340,7 +346,7 @@ export default function ApplicationDossier() {
         onConfirm={(reason) => decisionModal === 'accept' ? accept() : deny(reason)}
       />
 
-      {toast && <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 chip bg-navyDeep text-paper px-4 py-2 shadow-lg">{toast}</div>}
+
     </div>
   )
 }
@@ -386,12 +392,11 @@ function InterviewModal({ open, initial, defaultInterviewer, actor, onClose, onS
           <Field label="Completed"><input type="datetime-local" className="input" value={f.completed_at} onChange={(e) => setF({ ...f, completed_at: e.target.value })} /></Field>
         </div>
         <Field label="Result">
-          <select className="input" value={f.result} onChange={(e) => setF({ ...f, result: e.target.value })}>
-            <option value="">· Pending ·</option>
-            <option value="Passed">Passed</option>
-            <option value="Failed">Failed</option>
-            <option value="No Show">No Show</option>
-          </select>
+          <GlideSelect
+            options={[{ value: '', label: '· Pending ·' }, { value: 'Passed', label: 'Passed' }, { value: 'Failed', label: 'Failed' }, { value: 'No Show', label: 'No Show' }]}
+            value={f.result}
+            onChange={(v) => setF({ ...f, result: v })}
+          />
         </Field>
         <Field label="Notes"><textarea className="input min-h-[90px]" value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} placeholder="Interview observations…" /></Field>
         <div className="flex justify-end gap-2">
@@ -461,13 +466,29 @@ function DecisionModal({ kind, applicant, onClose, onConfirm }: {
         )}
         <div className="flex justify-end gap-2">
           <button className="btn-ghost" onClick={onClose}>Cancel</button>
-          <button
-            className={isAccept ? 'btn-primary' : 'btn-danger'}
-            disabled={!isAccept && !reason.trim()}
-            onClick={() => onConfirm(reason)}
-          >
-            {isAccept ? 'Accept & convert to cadet' : 'Deny application'}
-          </button>
+          {isAccept ? (
+            <button className="btn-primary" onClick={() => onConfirm(reason)}>
+              Accept &amp; convert to cadet
+            </button>
+          ) : (
+            <FuseButton
+              size="sm"
+              radius={8}
+              label="Deny application"
+              doneLabel="Denied"
+              undoLabel="Undo"
+              icon={<Ban size={13} />}
+              color="rgb(var(--c-brick))"
+              background="rgb(var(--c-brickSoft))"
+              fuseColor="rgb(var(--c-brick))"
+              fuse="bottom"
+              fuseThickness={2}
+              undoWindow={2500}
+              commitOn="fuseEnd"
+              disabled={!reason.trim()}
+              onCommit={() => onConfirm(reason)}
+            />
+          )}
         </div>
       </div>
     </Modal>

@@ -3,7 +3,9 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { isDevelopmentMode } from '../lib/supabase'
 import { isDark, setTheme } from '../lib/theme'
-import { Landmark, ShieldCheck, FolderOpen, FileSignature, Sun, Moon } from 'lucide-react'
+import {
+  Landmark, Sun, Moon,
+} from 'lucide-react'
 
 export default function Login() {
   const { signIn, isDevelopment } = useAuth()
@@ -31,55 +33,41 @@ export default function Login() {
   }
 
   return (
-    <div className="min-h-screen bg-paper grain flex relative">
+    <div className="min-h-screen relative bg-navyDeep flex items-center justify-center p-6 overflow-hidden">
+      {/* backdrop · precinct photo */}
+      <div
+        className="absolute inset-0 bg-cover bg-center"
+        style={{ backgroundImage: 'url(/login-bg.webp)' }}
+        aria-hidden="true"
+      />
+      <div className="absolute inset-0 bg-navyDeep/70" aria-hidden="true" />
+      <div className="absolute inset-0 pointer-events-none shadow-[inset_0_0_220px_rgb(5_15_28/0.7)]" aria-hidden="true" />
+
       {/* theme toggle */}
       <button
         onClick={() => { const n = !dark; setTheme(n); setDark(n) }}
-        className="absolute top-5 right-5 z-10 p-2.5 rounded-xl border border-line bg-surface text-muted hover:text-ink transition-colors"
+        className="absolute top-5 right-5 z-10 p-2.5 rounded-xl border border-cream/20 bg-cream/10 text-cream/80 hover:text-cream transition-colors"
         title={dark ? 'Switch to light mode' : 'Switch to dark mode'}
       >
         {dark ? <Sun size={17} /> : <Moon size={17} />}
       </button>
-      {/* left · brand panel */}
-      <div className="hidden lg:flex w-[46%] bg-navyDeep text-paper flex-col justify-between p-12 relative overflow-hidden">
-        <div className="absolute inset-0 opacity-[0.06]" style={{ backgroundImage: 'radial-gradient(circle at 1px 1px, #f5f1e8 1px, transparent 0)', backgroundSize: '26px 26px' }} />
-        <div className="relative">
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-xl bg-paper/10 border border-paper/20 flex items-center justify-center">
+
+      {/* centered sign-in card */}
+      <div className="relative w-full max-w-sm">
+        <div className="rounded-md border border-cream/15 bg-surface shadow-[0_24px_80px_rgb(0_0_0/0.45)] p-8">
+          <div className="flex items-center gap-3 mb-7">
+            <div className="w-11 h-11 rounded-lg bg-navyDeep text-cream flex items-center justify-center">
               <Landmark size={20} />
             </div>
             <div>
-              <div className="font-serif text-[22px] font-semibold tracking-tight">SASP</div>
-              <div className="text-[10px] uppercase tracking-micro text-paper/60">Personnel Administration</div>
+              <div className="text-[17px] font-semibold tracking-tight">SASP Personnel</div>
+              <div className="text-[10px] uppercase tracking-micro text-muted">San Andreas State Police</div>
             </div>
-          </div>
-        </div>
-        <div className="relative">
-          <h1 className="font-serif text-[42px] font-medium leading-[1.08] tracking-tight max-w-md">
-            The department's memory, <span className="italic text-paper/80">kept in order.</span>
-          </h1>
-          <p className="text-paper/60 text-[14px] mt-5 max-w-sm leading-relaxed">
-            Personnel files, action requests, and organizational records for the San Andreas State Police · designed as a modern institutional archive.
-          </p>
-        </div>
-        <div className="relative flex gap-6 text-[11px] uppercase tracking-micro text-paper/50">
-          <span className="flex items-center gap-1.5"><FolderOpen size={13} /> Dossiers</span>
-          <span className="flex items-center gap-1.5"><FileSignature size={13} /> PAR workflow</span>
-          <span className="flex items-center gap-1.5"><ShieldCheck size={13} /> Audited</span>
-        </div>
-      </div>
-
-      {/* right · form */}
-      <div className="flex-1 flex items-center justify-center p-8">
-        <div className="w-full max-w-sm">
-          <div className="lg:hidden flex items-center gap-3 mb-8">
-            <div className="w-10 h-10 rounded-xl bg-navyDeep text-paper flex items-center justify-center"><Landmark size={18} /></div>
-            <div className="font-serif text-[20px] font-semibold">SASP Personnel</div>
           </div>
 
           <div className="eyebrow mb-2">Restricted system</div>
-          <h2 className="font-serif text-[28px] font-semibold tracking-tight mb-1.5">Sign in</h2>
-          <p className="text-[13px] text-muted mb-7">Authorized SASP personnel only. All access is logged.</p>
+          <h2 className="text-[24px] font-semibold tracking-tight mb-1.5">Sign in</h2>
+          <p className="text-[13px] text-muted mb-6">Authorized SASP personnel only. All access is logged.</p>
 
           <form onSubmit={submit} className="space-y-4">
             <div>
@@ -110,10 +98,10 @@ export default function Login() {
               </button>
             </div>
           )}
+        </div>
 
-          <div className="mt-8 text-[10.5px] text-muted leading-relaxed">
-            17th Street RP · San Andreas State Police · Internal use only
-          </div>
+        <div className="mt-5 text-center text-[10.5px] text-cream/50">
+          17th Street RP · San Andreas State Police · Internal use only
         </div>
       </div>
     </div>

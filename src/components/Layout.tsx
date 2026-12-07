@@ -32,7 +32,7 @@ const navigation: NavGroup[] = [
     items: [
       { name: 'Overview', href: '/', icon: ShieldCheck, perm: 'dashboard.view' },
       { name: 'Personnel Files', href: '/personnel', icon: FolderOpen, perm: 'personnel.view' },
-      { name: 'PAR Management', href: '/pars', icon: FileSignature, perm: 'par.submit' },
+      { name: 'PAR Requests', href: '/pars', icon: FileSignature, perm: 'par.submit' },
     ],
   },
   {
@@ -136,54 +136,53 @@ export default function Layout() {
   return (
     <div className="flex min-h-screen bg-paper text-ink">
       {/* ── Sidebar ─────────────────────────────────────────── */}
-      <aside className="w-[236px] shrink-0 bg-ivory/70 border-r border-line flex flex-col sticky top-0 h-screen">
+      <aside className="w-[232px] shrink-0 bg-navyDeep text-cream flex flex-col sticky top-0 h-screen">
         {/* Brand */}
-        <div className="px-5 pt-6 pb-5">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-navyDeep text-paper flex items-center justify-center shadow-sm">
-              <Landmark className="w-4.5 h-4.5" size={18} />
+        <div className="px-4 pt-5 pb-4 border-b border-white/10">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-sm bg-white/10 border border-white/15 flex items-center justify-center">
+              <Landmark className="w-4 h-4" size={16} />
             </div>
             <div>
-              <div className="font-serif font-semibold text-[17px] leading-none tracking-tight">SASP</div>
-              <div className="text-[9.5px] font-semibold uppercase tracking-micro text-muted mt-1">
+              <div className="font-semibold text-[15px] leading-none tracking-tight">SASP</div>
+              <div className="text-[9px] font-semibold uppercase tracking-[0.14em] text-white/45 mt-1">
                 Personnel Administration
               </div>
             </div>
           </div>
-          <div className="mt-4 h-px bg-line" />
-          <div className="mt-3 text-[10.5px] text-muted leading-relaxed">
-            San Andreas State Police<br />17th Street RP · Internal Records
+          <div className="mt-3 text-[10.5px] text-white/45 leading-relaxed">
+            San Andreas State Police · 17th Street
           </div>
         </div>
 
         {/* Nav · data-lenis-prevent keeps Lenis from hijacking wheel events
             inside this nested scroller */}
-        <nav data-lenis-prevent className="flex-1 overflow-y-auto px-3 pb-4 overscroll-contain">
+        <nav data-lenis-prevent className="flex-1 overflow-y-auto px-2.5 py-3 overscroll-contain">
           {visibleGroups.map((group) => {
             const open = isGroupOpen(group.name)
             return (
-              <div key={group.name} className="mt-4 first:mt-1">
+              <div key={group.name} className="mt-4 first:mt-0.5">
                 <button
                   onClick={() => toggleGroup(group.name)}
-                  className="eyebrow px-2.5 mb-1.5 w-full flex items-center justify-between hover:text-ink transition-colors"
+                  className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-white/35 px-2.5 mb-1 w-full flex items-center justify-between hover:text-white/60 transition-colors"
                 >
                   <span>{group.name}</span>
-                  <ChevronDown size={11} className={`transition-transform ${open ? '' : '-rotate-90'}`} />
+                  <ChevronDown size={10} className={`transition-transform ${open ? '' : '-rotate-90'}`} />
                 </button>
                 {open && group.items.map((item) => (
                   <Link
                     key={item.name}
                     to={item.href}
-                    className={`group flex items-center gap-2.5 rounded-lg px-2.5 py-[7px] mb-0.5 text-[13px] font-medium transition-colors relative ${
+                    className={`group relative flex items-center gap-2.5 rounded-sm px-2.5 py-[7px] mb-px text-[12.5px] font-medium transition-colors ${
                       isActive(item.href)
-                        ? 'bg-surface text-ink shadow-sm border border-lineSoft'
-                        : 'text-inkSoft hover:text-ink hover:bg-surface/60 border border-transparent'
+                        ? 'bg-white/10 text-white'
+                        : 'text-white/60 hover:text-white hover:bg-white/5'
                     }`}
                   >
                     {isActive(item.href) && (
-                      <span className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 rounded-r bg-accent" />
+                      <span className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-4 bg-accent" />
                     )}
-                    <item.icon size={15} className={isActive(item.href) ? 'text-accent' : 'text-muted group-hover:text-inkSoft'} />
+                    <item.icon size={14} className={isActive(item.href) ? 'text-white' : 'text-white/40 group-hover:text-white/70'} />
                     <span className="flex-1">{item.name}</span>
                     {item.href === '/pars' && pendingPars > 0 && (
                       <span className="chip bg-amberSoft text-amber">{pendingPars}</span>
@@ -196,39 +195,39 @@ export default function Layout() {
         </nav>
 
         {/* Footer */}
-        <div className="border-t border-line px-5 py-4">
+        <div className="border-t border-white/10 px-4 py-3.5">
           {personnelId && (
             <Link
               to={`/personnel/${personnelId}`}
-              className="flex items-center gap-2 rounded-lg px-2.5 py-2 mb-3 text-[12.5px] font-medium text-inkSoft hover:text-ink hover:bg-surface/70 border border-lineSoft transition-colors"
+              className="flex items-center gap-2 rounded-sm px-2.5 py-1.5 mb-3 text-[12px] font-medium text-white/60 hover:text-white hover:bg-white/5 border border-white/10 transition-colors"
             >
-              <FolderOpen size={14} className="text-accent" />
+              <FolderOpen size={13} className="text-white/50" />
               My personnel file
             </Link>
           )}
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-full bg-navy text-paper text-[11px] font-bold flex items-center justify-center">
+            <div className="w-7 h-7 rounded-full bg-white/15 border border-white/20 text-[10.5px] font-bold flex items-center justify-center">
               {initials}
             </div>
             <div className="min-w-0">
-              <div className="text-[12.5px] font-semibold truncate">{userProfile?.display_name || 'User'}</div>
-              <div className="text-[10px] uppercase tracking-micro text-muted">
+              <div className="text-[12px] font-semibold truncate">{userProfile?.display_name || 'User'}</div>
+              <div className="text-[9.5px] uppercase tracking-[0.1em] text-white/40">
                 {isDevelopment ? 'Demo · Admin' : (myRank || role)}
               </div>
             </div>
-            <button onClick={signOut} className="ml-auto p-1.5 text-muted hover:text-brick transition-colors" title="Sign out">
-              <LogOut size={15} />
+            <button onClick={signOut} className="ml-auto p-1.5 text-white/40 hover:text-white transition-colors" title="Sign out">
+              <LogOut size={14} />
             </button>
           </div>
         </div>
       </aside>
 
       {/* ── Main ────────────────────────────────────────────── */}
-      <main className="min-w-0 flex-1 grain">
+      <main className="min-w-0 flex-1">
         {/* Top bar */}
-        <header className="sticky top-0 z-30 bg-paper/85 backdrop-blur border-b border-lineSoft">
-          <div className="max-w-[1440px] mx-auto px-8 h-[58px] flex items-center justify-between">
-            <div className="flex items-center gap-2 text-[12.5px] text-muted">
+        <header className="sticky top-0 z-30 bg-paper border-b border-line">
+          <div className="max-w-[1440px] mx-auto px-6 h-12 flex items-center justify-between">
+            <div className="flex items-center gap-2 text-[12px] text-muted">
               <span className="font-medium text-inkSoft">SASP Records</span>
               <span className="text-line">/</span>
               <span className="text-ink font-medium">{current?.name || 'Overview'}</span>
@@ -236,18 +235,18 @@ export default function Layout() {
             <div className="flex items-center gap-3">
               <button
                 onClick={flipTheme}
-                className="p-2 rounded-lg text-muted hover:text-ink hover:bg-ivory transition-colors"
+                className="p-1.5 rounded text-muted hover:text-ink hover:bg-ivory transition-colors"
                 title={dark ? 'Switch to light mode' : 'Switch to dark mode'}
               >
-                {dark ? <Sun size={16} /> : <Moon size={16} />}
+                {dark ? <Sun size={15} /> : <Moon size={15} />}
               </button>
               {isDevelopment && (
-                <span className="chip bg-amberSoft text-amber border border-amber/20">
-                  DEMO MODE · local data
+                <span className="chip bg-amberSoft text-amber border border-amber/30">
+                  DEMO MODE
                 </span>
               )}
               {myRank && (
-                <span className="chip bg-navyDeep text-paper border border-navyDeep/30 hidden sm:inline-flex" title="Your rank">
+                <span className="chip bg-navyDeep text-white border border-navyDeep/40 hidden sm:inline-flex" title="Your rank">
                   {myRank}
                 </span>
               )}
@@ -255,7 +254,7 @@ export default function Layout() {
           </div>
         </header>
 
-        <div className="max-w-[1440px] mx-auto px-8 py-8">
+        <div className="max-w-[1440px] mx-auto px-6 py-6">
           <Outlet />
         </div>
       </main>

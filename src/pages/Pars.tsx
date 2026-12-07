@@ -1,25 +1,45 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useDatabase } from '../lib/store'
 import { useAuth } from '../contexts/AuthContext'
 import { usePermissions } from '../lib/permissions'
-import { PageHeader, StatusChip, SearchInput, EmptyState } from '../components/ui'
+import { PageHeader, StatusChip, SearchInput, EmptyState, GlideSelect } from '../components/ui'
 import { personById, formatDate } from '../lib/seed'
 import { parCounts } from '../lib/actions'
 import { PAR_TYPE_LABELS, ParStatus, ParType } from '../types'
 import { Plus, FileSignature } from 'lucide-react'
+import RubberSegment from '../components/RubberSegment'
+
+export const RS_THEME = {
+  size: 'sm' as const,
+  radius: 8,
+  trackColor: 'rgb(var(--c-ivory))',
+  thumbColor: 'rgb(var(--c-navyDeep))',
+  textColor: 'rgb(var(--c-muted))',
+  activeTextColor: 'rgb(var(--c-cream))',
+  className: 'rubber-segment--boxed',
+}
+export const RS_FILTER_THEME = { ...RS_THEME, size: 'md' as const }
 
 // ─── PAR section tabs · Request (everyone) / Overview (review access) ────────
 
 export function ParTabs({ active }: { active: 'request' | 'overview' }) {
   const { can } = usePermissions()
   const canReview = can('par.review')
-  const cls = (on: boolean) =>
-    `rounded-md px-3.5 py-1.5 text-[12px] font-semibold transition-colors ${on ? 'bg-navyDeep text-paper' : 'text-muted hover:text-ink'}`
+  const navigate = useNavigate()
+  const items = [
+    { value: 'request', label: 'Request' },
+    ...(canReview ? [{ value: 'overview', label: 'Overview' }] : []),
+  ]
   return (
-    <div className="flex rounded-lg border border-line bg-surface p-0.5 w-fit mb-6">
-      <Link to="/pars/new" className={cls(active === 'request')}>Request</Link>
-      {canReview && <Link to="/pars" className={cls(active === 'overview')}>Overview</Link>}
+    <div className="mb-6 w-fit">
+      <RubberSegment
+        items={items}
+        value={active}
+        onChange={(v) => navigate(v === 'request' ? '/pars/new' : '/pars')}
+        aria-label="PAR sections"
+        {...RS_THEME}
+      />
     </div>
   )
 }
@@ -109,24 +129,22 @@ export default function Pars() {
         ))}
       </div>
 
-      {/* tabs + filters */}
-      <div className="flex flex-wrap items-center gap-3 mb-5">
-        <div className="flex rounded-lg border border-line bg-surface p-0.5">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              onClick={() => setTab(t.id)}
-              className={`rounded-md px-3 py-1.5 text-[12px] font-semibold transition-colors ${tab === t.id ? 'bg-navyDeep text-paper' : 'text-muted hover:text-ink'}`}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
+      {/* tabs + filters · sticky under the top bar */}
+      <div className="sticky top-12 z-20 -mx-6 px-6 py-3 mb-5 bg-paper border-b border-lineSoft flex flex-wrap items-center gap-3">
+        <RubberSegment
+          items={TABS.map((t) => ({ value: t.id, label: t.label }))}
+          value={tab}
+          onChange={setTab}
+          aria-label="Filter PARs by status"
+          {...RS_FILTER_THEME}
+        />
         <SearchInput value={query} onChange={setQuery} placeholder="Search ref, officer, requester…" className="w-64" />
-        <select className="input w-auto" value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
-          <option value="">All types</option>
-          {(Object.keys(PAR_TYPE_LABELS) as ParType[]).map((t) => <option key={t} value={t}>{PAR_TYPE_LABELS[t]}</option>)}
-        </select>
+        <GlideSelect
+          className="w-52 shrink-0"
+          options={[{ value: '', label: 'All types' }, ...(Object.keys(PAR_TYPE_LABELS) as ParType[]).map((t) => ({ value: t, label: PAR_TYPE_LABELS[t] }))]}
+          value={typeFilter}
+          onChange={setTypeFilter}
+        />
       </div>
 
       {/* register table */}

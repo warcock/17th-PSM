@@ -5,6 +5,8 @@ import { usePermissions } from '../lib/permissions'
 import { useAuth } from '../contexts/AuthContext'
 import { ApplicationRow, APPLICATION_STATUS_LABELS, ApplicationStatus } from '../types/recruitment'
 import { PageHeader, Modal, Field, SearchInput, EmptyState, StatusChip } from '../components/ui'
+import RubberSegment from '../components/RubberSegment'
+import { RS_FILTER_THEME } from './Pars'
 import { formatDate } from '../lib/seed'
 import { Plus, ClipboardList, ChevronRight } from 'lucide-react'
 
@@ -43,15 +45,20 @@ export default function Applications() {
         actions={canCreate ? <button className="btn-primary" onClick={() => setNewOpen(true)}><Plus size={14} /> New application</button> : undefined}
       />
 
-      <div className="flex flex-wrap items-center gap-3 mb-5">
+      <div className="sticky top-12 z-20 -mx-6 px-6 py-3 mb-5 bg-paper border-b border-lineSoft flex flex-wrap items-center gap-3">
         <SearchInput value={q} onChange={setQ} placeholder="Search name, Discord, region…" className="w-72" />
-        <div className="flex gap-1.5 flex-wrap">
-          <button onClick={() => setStatusFilter('all')} className={`chip cursor-pointer ${statusFilter === 'all' ? 'bg-navyDeep text-paper' : 'bg-ivory text-inkSoft border border-line'}`}>All</button>
-          {STATUSES.map((s) => (
-            <button key={s} onClick={() => setStatusFilter(s)} className={`chip cursor-pointer ${statusFilter === s ? 'bg-navyDeep text-paper' : 'bg-ivory text-inkSoft border border-line'}`}>
-              {APPLICATION_STATUS_LABELS[s]}
-            </button>
-          ))}
+        <div className="overflow-x-auto max-w-full">
+          <RubberSegment
+            items={[
+              { value: 'all', label: 'All' },
+              ...STATUSES.map((s) => ({ value: s, label: APPLICATION_STATUS_LABELS[s] })),
+            ]}
+            value={statusFilter}
+            onChange={setStatusFilter}
+            equalSlots={false}
+            aria-label="Filter applications by status"
+            {...RS_FILTER_THEME}
+          />
         </div>
       </div>
 

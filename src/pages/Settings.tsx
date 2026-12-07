@@ -3,6 +3,7 @@ import { useDatabase } from '../lib/store'
 import { useAuth } from '../contexts/AuthContext'
 import { isDevelopmentMode } from '../lib/supabase'
 import { PageHeader, Modal } from '../components/ui'
+import FuseButton from '../components/FuseButton'
 import { ROLE_LABELS, UserRole, ParType, PAR_TYPE_LABELS } from '../types'
 import { Download, Upload, RotateCcw, Database, ShieldCheck, FileJson } from 'lucide-react'
 
@@ -68,7 +69,7 @@ export default function Settings() {
       {/* data source */}
       <section className="card p-6 mb-6">
         <div className="flex items-center gap-3 mb-4">
-          <div className="w-9 h-9 rounded-lg bg-navyDeep text-paper flex items-center justify-center"><Database size={16} /></div>
+          <div className="w-9 h-9 rounded-lg bg-navyDeep text-cream flex items-center justify-center"><Database size={16} /></div>
           <div>
             <div className="font-semibold text-ink text-[14px]">Data source</div>
             <div className="text-[12px] text-muted">
@@ -164,7 +165,22 @@ export default function Settings() {
         <p className="text-[13.5px] text-inkSoft mb-5">This discards all local changes and reloads the seeded roster. This cannot be undone.</p>
         <div className="flex justify-end gap-2">
           <button className="btn-ghost" onClick={() => setConfirmReset(false)}>Cancel</button>
-          <button className="btn-danger" onClick={() => { reset(); setConfirmReset(false); window.location.reload() }}>Reset data</button>
+          <FuseButton
+            size="sm"
+            radius={8}
+            label="Reset data"
+            doneLabel="Reset"
+            undoLabel="Undo"
+            icon={<RotateCcw size={13} />}
+            color="rgb(var(--c-brick))"
+            background="rgb(var(--c-brickSoft))"
+            fuseColor="rgb(var(--c-brick))"
+            fuse="bottom"
+            fuseThickness={2}
+            undoWindow={3000}
+            commitOn="fuseEnd"
+            onCommit={() => { reset(); setConfirmReset(false); window.location.reload() }}
+          />
         </div>
       </Modal>
     </div>

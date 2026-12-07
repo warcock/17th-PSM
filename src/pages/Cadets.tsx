@@ -1,19 +1,20 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import gsap from 'gsap'
 import { useDatabase } from '../lib/store'
 import { useAuth } from '../contexts/AuthContext'
-import { PageHeader, SearchInput, EmptyState, Modal, Field, Select } from '../components/ui'
+import { PageHeader, SearchInput, EmptyState, Modal, Field, GlideSelect } from '../components/ui'
 import { createPersonnel } from '../lib/actions'
 import { can, Personnel } from '../types'
 import { FolderCard, BandRule, badgeCompare } from './PersonnelArchive'
-import { Plus } from 'lucide-react'
+import { Plus, LayoutGrid, List } from 'lucide-react'
 
 export default function Cadets() {
   const { db, mutate } = useDatabase()
   const { role, userProfile } = useAuth()
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
+  const [view, setView] = useState<'archive' | 'register'>('archive')
   const [modalOpen, setModalOpen] = useState(false)
   const [form, setForm] = useState({ callsign: '', fullName: '', joinDate: '' })
   const wallRef = useRef<HTMLDivElement>(null)
@@ -90,6 +91,20 @@ export default function Cadets() {
         sub="Recruit trainees, assigned FTOs, training progress, and graduation · history is preserved when a cadet is commissioned."
         actions={
           <div className="flex items-center gap-4">
+            <div className="flex rounded-md border border-line bg-surface p-0.5">
+              <button
+                onClick={() => setView('archive')}
+                className={`flex items-center gap-1.5 rounded px-3 py-1.5 text-[12px] font-medium transition-colors ${view === 'archive' ? 'bg-navyDeep text-white' : 'text-muted hover:text-ink'}`}
+              >
+                <LayoutGrid size={13} /> Archive
+              </button>
+              <button
+                onClick={() => setView('register')}
+                className={`flex items-center gap-1.5 rounded px-3 py-1.5 text-[12px] font-medium transition-colors ${view === 'register' ? 'bg-navyDeep text-white' : 'text-muted hover:text-ink'}`}
+              >
+                <List size={13} /> Register
+              </button>
+            </div>
             <div className="text-right">
               <div className="font-serif text-[22px] font-semibold leading-none">{inTraining.length}</div>
               <div className="text-[10px] uppercase tracking-micro text-muted mt-1">in training</div>
@@ -106,29 +121,75 @@ export default function Cadets() {
 
       <div className="mb-7"><SearchInput value={query} onChange={setQuery} placeholder="Search cadets…" className="w-80" /></div>
 
-      <div ref={wallRef} className="space-y-10">
-        {bands.length === 0 ? (
-          <EmptyState title="No cadet files match" sub="Enroll a cadet to begin a training record." />
-        ) : (
-          bands.map((band) => (
-            <Fragment key={band.title}>
-              <BandRule label={band.title} />
-              <div className="flex flex-wrap items-end gap-x-2 gap-y-9 pl-1 mt-5">
-                {band.people.map((p) => (
-                  <div key={p.id} className="folder-card"><FolderCard p={p} subs={metaFor(p)} /></div>
-                ))}
-              </div>
-            </Fragment>
-          ))
-        )}
-      </div>
+      {view === 'archive' ? (
+        <div ref={wallRef} className="space-y-10">
+          {bands.length === 0 ? (
+            <EmptyState title="No cadet files match" sub="Enroll a cadet to begin a training record." />
+          ) : (
+            bands.map((band) => (
+              <Fragment key={band.title}>
+                <BandRule label={band.title} />
+                <div className="flex flex-wrap items-end gap-x-2 gap-y-9 pl-1 mt-5">
+                  {band.people.map((p) => (
+                    <div key={p.id} className="folder-card"><FolderCard p={p} subs={metaFor(p)} /></div>
+                  ))}
+                </div>
+              </Fragment>
+            ))
+          )}
+        </div>
+      ) : (
+        /* ── Register view · quick-lookup table ── */
+        <div className="card overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr>
+                  <th className="th">Cadet</th>
+                  <th className="th">Calls / badge</th>
+                  <th className="th">Status</th>
+                  <th className="th">Progress</th>
+                  <th className="th">Assigned FTO</th>
+                  <th className="th">Joined</th>
+                  <th className="th text-right">File</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-lineSoft/70">
+                {[...inTraining, ...graduated].map((p) => {
+                  const cr = db.cadetRecords.find((c) => c.personnelId === p.id)
+                  const fto = cr?.ftoId ? db.personnel.find((x) => x.id === cr.ftoId) : null
+                  const grad = !!cr?.graduated
+                  return (
+                    <tr key={p.id} className="hover:bg-ivory/40 transition-colors">
+                      <td className="td">
+                        <Link to={`/personnel/${p.id}`} className="font-medium text-ink hover:text-accent">{p.fullName}</Link>
+                      </td>
+                      <td className="td font-mono text-[12px]">{p.callsign ? `#${p.callsign}` : '·'}</td>
+                      <td className="td">{grad ? 'Graduated' : (p.status || 'Active')}</td>
+                      <td className="td tabular-nums">{cr?.progress != null ? `${cr.progress}%` : '·'}</td>
+                      <td className="td">{fto ? fto.fullName : '·'}</td>
+                      <td className="td text-muted">{p.joinDate || '·'}</td>
+                      <td className="td text-right">
+                        <Link to={`/personnel/${p.id}`} className="link text-[12px]">Open →</Link>
+                      </td>
+                    </tr>
+                  )
+                })}
+                {inTraining.length + graduated.length === 0 && (
+                  <tr><td colSpan={7} className="td text-center text-muted py-8">No cadets match the current filters.</td></tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
 
       <Modal open={modalOpen} onClose={() => setModalOpen(false)} title="Enroll new cadet" wide>
         <div className="space-y-4">
           <Field label="Full name *"><input className="input" value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} /></Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Calls / badge">
-              <Select options={callsignOptions} value={form.callsign} onChange={(v) => setForm({ ...form, callsign: v })} placeholder="Select callsign…" />
+              <GlideSelect options={callsignOptions} value={form.callsign} onChange={(v) => setForm({ ...form, callsign: v })} placeholder="Select callsign…" />
             </Field>
             <Field label="Start date"><input type="date" className="input" value={form.joinDate} onChange={(e) => setForm({ ...form, joinDate: e.target.value })} /></Field>
           </div>

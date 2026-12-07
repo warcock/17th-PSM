@@ -7,7 +7,7 @@ import {
   FtoChecklistTemplateRow, FtoChecklistTemplateItemRow, FtoCadetChecklistRow, FtoChecklistItemRow, FtoReportRow,
 } from '../types/fto'
 import { ReportModal } from './FtoReports'
-import { PageHeader, Modal, Field, EmptyState } from '../components/ui'
+import { PageHeader, Modal, Field, EmptyState, GlideSelect } from '../components/ui'
 import { formatDate } from '../lib/seed'
 import { Plus, Trash2, Pencil, CheckCircle2, Circle, Lock } from 'lucide-react'
 
@@ -177,7 +177,7 @@ export default function FtoChecklists() {
                   onClick={() => setSelectedCadet(c.id)}
                   className={`w-full text-left px-4 py-3 flex items-center gap-3 transition-colors ${selectedCadet === c.id ? 'bg-accentSoft/60' : 'hover:bg-ivory/50'}`}
                 >
-                  <div className="w-8 h-8 rounded-full bg-navyDeep text-paper text-[11px] font-bold flex items-center justify-center shrink-0">
+                  <div className="w-8 h-8 rounded-full bg-navyDeep text-cream text-[11px] font-bold flex items-center justify-center shrink-0">
                     {c.fullName.split(' ').map((n) => n[0]).slice(0, 2).join('')}
                   </div>
                   <div className="min-w-0 flex-1">
@@ -257,18 +257,18 @@ export default function FtoChecklists() {
               {canManage && (
                 <div className="mb-4 flex items-center gap-3 flex-wrap rounded-xl border border-lineSoft bg-ivory/40 px-4 py-3">
                   <span className="text-[12px] font-semibold text-inkSoft">Ride-along report</span>
-                  <select
-                    className="input !w-auto !py-1.5 text-[13px]"
+                  <GlideSelect
+                    className="w-80"
+                    options={[
+                      { value: '', label: '· Select report for this session ·' },
+                      ...cadetReports.map((r) => ({
+                        value: r.id,
+                        label: `${r.session_label || 'Report'} · ${formatDate(r.report_date)} · ${personName(r.fto_id)}`,
+                      })),
+                    ]}
                     value={sessionReportId}
-                    onChange={(e) => setSessionReportId(e.target.value)}
-                  >
-                    <option value="">· Select report for this session ·</option>
-                    {cadetReports.map((r) => (
-                      <option key={r.id} value={r.id}>
-                        {r.session_label || 'Report'} · {formatDate(r.report_date)} · {personName(r.fto_id)}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setSessionReportId}
+                  />
                   <button className="btn-ghost btn-sm" onClick={() => setReportOpen(true)}>
                     <Plus size={12} /> New report
                   </button>
@@ -279,7 +279,7 @@ export default function FtoChecklists() {
               )}
 
               {/* grouped training tasks */}
-              <div className="rounded-2xl border border-line bg-surface/70 p-4 sm:p-5 space-y-7">
+              <div className="rounded-md border border-line bg-surface p-4 sm:p-5 space-y-6">
                 {taskGroups.map((g) => (
                   <div key={g.label}>
                     <div className="eyebrow mb-2.5">{g.label}</div>
@@ -302,7 +302,7 @@ export default function FtoChecklists() {
               </div>
 
               {/* final ride-along evaluation · locked until tasks done */}
-              <div className="mt-6 rounded-2xl border border-line bg-surface/70 p-5">
+              <div className="mt-6 rounded-md border border-line bg-surface p-5">
                 <div className="flex items-center justify-between flex-wrap gap-2 mb-1">
                   <div className="eyebrow">Final ride-along evaluation</div>
                   {evalPass !== null && (

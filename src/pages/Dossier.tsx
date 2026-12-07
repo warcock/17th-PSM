@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useAnimationFrame } from 'motion/react'
 import { useNavigate, useParams, Link } from 'react-router-dom'
 import gsap from 'gsap'
 import { useDatabase } from '../lib/store'
@@ -14,7 +15,7 @@ import {
 } from '../lib/actions'
 import {
   Personnel, CareerEventType, CAREER_EVENT_LABELS, PAR_TYPE_LABELS, ParType,
-  Subdivision, ROLE_LABELS,
+  Subdivision, ROLE_LABELS, isRankLabel,
 } from '../types'
 import { usePermissions } from '../lib/permissions'
 import { checkPersonnelAccess, insertModuleRow } from '../lib/moduleDb'
@@ -22,7 +23,7 @@ import { supabase, isDevelopmentMode } from '../lib/supabase'
 import {
   CertificationsSection, PerformanceSection, LoaSection, HrNotesSection, AccessGrantsPanel,
 } from '../components/dossierSections'
-import { StatusChip, Field, Modal, Drawer, EmptyState, DefRow, Select, ComboSelect, ComboOption } from '../components/ui'
+import { StatusChip, Field, Modal, Drawer, EmptyState, DefRow, GlideSelect, ComboOption } from '../components/ui'
 import {
   ArrowLeft, Pencil, Plus, FileText, GraduationCap, Network, Scale,
   History, Stamp, ShieldCheck, Paperclip, Award, Star, Umbrella, Lock, UserX,
@@ -49,7 +50,7 @@ function Avatar({ name, size = 64 }: { name: string; size?: number }) {
   const initials = name.split(' ').map((n) => n[0]).filter(Boolean).slice(0, 2).join('').toUpperCase()
   return (
     <div
-      className="rounded-full bg-navyDeep text-paper font-serif font-semibold flex items-center justify-center shrink-0 border-2 border-sand"
+      className="rounded-full bg-navyDeep text-cream font-serif font-semibold flex items-center justify-center shrink-0 border-2 border-sand"
       style={{ width: size, height: size, fontSize: size * 0.36 }}
     >
       {initials || '?'}
@@ -110,7 +111,7 @@ function EditPersonnelDrawer({ open, onClose, onSaved, p }: { open: boolean; onC
   }
 
   const rankOptions: ComboOption[] = useMemo(() => {
-    const ranks = [...new Set((db?.personnel || []).map((x) => x.rank).filter(Boolean))].sort()
+    const ranks = [...new Set((db?.personnel || []).map((x) => x.rank).filter((r) => r && isRankLabel(r)))].sort()
     if (form.rank && !ranks.includes(form.rank)) ranks.push(form.rank)
     return ranks.map((r) => ({ value: r, label: r }))
   }, [db, form.rank])
@@ -134,14 +135,14 @@ function EditPersonnelDrawer({ open, onClose, onSaved, p }: { open: boolean; onC
           <Field label="Full name"><input className="input" value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} /></Field>
           <Field label="Callsign">
             {cadetCallsignOptions ? (
-              <Select options={cadetCallsignOptions} value={form.callsign} onChange={(v) => setForm({ ...form, callsign: v })} placeholder="Select callsign…" />
+              <GlideSelect options={cadetCallsignOptions} value={form.callsign} onChange={(v) => setForm({ ...form, callsign: v })} placeholder="Select callsign…" />
             ) : (
               <input className="input" value={form.callsign} onChange={(e) => setForm({ ...form, callsign: e.target.value })} />
             )}
           </Field>
-          <Field label="Rank"><ComboSelect allowCustom options={rankOptions} value={form.rank} onChange={(v) => setForm({ ...form, rank: v })} placeholder="Type or pick a rank…" /></Field>
+          <Field label="Rank"><GlideSelect searchable allowCustom options={rankOptions} value={form.rank} onChange={(v) => setForm({ ...form, rank: v })} placeholder="Type or pick a rank…" /></Field>
           <Field label="Position">
-            <Select
+            <GlideSelect
               options={['Cadet', 'Officer', 'Supervisor', 'High Command', 'Lead Command']
                 .concat(form.position && !['Cadet', 'Officer', 'Supervisor', 'High Command', 'Lead Command'].includes(form.position) ? [form.position] : [])
                 .map((s) => ({ value: s, label: s }))}
@@ -152,7 +153,7 @@ function EditPersonnelDrawer({ open, onClose, onSaved, p }: { open: boolean; onC
           </Field>
           <Field label="Date joined"><input type="date" className="input" value={form.joinDate || ''} onChange={(e) => setForm({ ...form, joinDate: e.target.value || null })} /></Field>
           <Field label="Status">
-            <Select
+            <GlideSelect
               options={['Active', 'LOA', 'Suspended', 'Inactive', 'Unknown'].map((s) => ({ value: s, label: s }))}
               value={form.status}
               onChange={(v) => setForm({ ...form, status: v as any })}
@@ -193,7 +194,7 @@ function AddEventModal({ open, onClose, personnelId, pars }: { open: boolean; on
     <Modal open={open} onClose={onClose} title="Record personnel action">
       <div className="space-y-4">
         <Field label="Type">
-          <Select
+          <GlideSelect
             options={Object.entries(CAREER_EVENT_LABELS).map(([k, v]) => ({ value: k, label: v }))}
             value={f.type}
             onChange={(v) => setF({ ...f, type: v as CareerEventType })}
@@ -208,7 +209,7 @@ function AddEventModal({ open, onClose, personnelId, pars }: { open: boolean; on
         <div className="grid grid-cols-2 gap-3">
           <Field label="Issuing / approving authority"><input className="input" value={f.authority} onChange={(e) => setF({ ...f, authority: e.target.value })} placeholder="e.g. Deputy Commander" /></Field>
           <Field label="Related PAR">
-            <Select
+            <GlideSelect
               placeholder="· None ·"
               options={pars.map((par: any) => ({ value: par.id, label: par.ref }))}
               value={f.parId}
@@ -238,14 +239,14 @@ function AddDisciplineModal({ open, onClose, personnelId, issuedBy }: { open: bo
       <div className="space-y-4">
         <div className="grid grid-cols-2 gap-3">
           <Field label="Action type">
-            <Select
+            <GlideSelect
               options={['Verbal Warning', 'Written Warning', 'Strike', 'Suspension', 'IA Case', 'Other'].map((s) => ({ value: s, label: s }))}
               value={f.actionType}
               onChange={(v) => setF({ ...f, actionType: v })}
             />
           </Field>
           <Field label="Severity">
-            <Select
+            <GlideSelect
               options={['Minor', 'Moderate', 'Major', 'Critical'].map((s) => ({ value: s, label: s }))}
               value={f.severity}
               onChange={(v) => setF({ ...f, severity: v as any })}
@@ -253,7 +254,7 @@ function AddDisciplineModal({ open, onClose, personnelId, issuedBy }: { open: bo
           </Field>
           <Field label="Date"><input type="date" className="input" value={f.issuedOn} onChange={(e) => setF({ ...f, issuedOn: e.target.value })} /></Field>
           <Field label="Status">
-            <Select
+            <GlideSelect
               options={['Active', 'Appealed', 'Resolved', 'Overturned', 'Expired'].map((s) => ({ value: s, label: s }))}
               value={f.status}
               onChange={(v) => setF({ ...f, status: v as any })}
@@ -296,7 +297,7 @@ function AddDocumentModal({ open, onClose, personnelId }: { open: boolean; onClo
         </div>
         <Field label="Document name"><input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="e.g. Performance review 2026" /></Field>
         <Field label="Category">
-          <Select
+          <GlideSelect
             options={['document', 'training', 'review', 'par', 'evidence', 'other'].map((k) => ({ value: k, label: k[0].toUpperCase() + k.slice(1) }))}
             value={f.kind}
             onChange={(v) => setF({ ...f, kind: v as any })}
@@ -372,7 +373,7 @@ function OrganizationSection({ p, db, canEdit }: { p: Personnel; db: any; canEdi
         {addSubOpen && canEdit && (
           <div className="card p-4 mb-4 flex flex-wrap items-end gap-3">
             <Field label="Subdivision">
-              <Select
+              <GlideSelect
                 className="w-44"
                 placeholder="Select…"
                 options={db.subdivisions.map((s: Subdivision) => ({ value: s.id, label: s.name }))}
@@ -423,7 +424,7 @@ function OrganizationSection({ p, db, canEdit }: { p: Personnel; db: any; canEdi
         {canEdit && (
           <div className="card p-4 mb-4 flex flex-wrap items-end gap-3">
             <Field label="Subdivision">
-              <Select
+              <GlideSelect
                 className="w-44"
                 placeholder="Select…"
                 options={db.subdivisions.map((s: Subdivision) => ({ value: s.id, label: s.name }))}
@@ -432,7 +433,7 @@ function OrganizationSection({ p, db, canEdit }: { p: Personnel; db: any; canEdi
               />
             </Field>
             <Field label="Title">
-              <Select
+              <GlideSelect
                 className="w-44"
                 options={['Commander', 'Deputy Commander', 'Chief', 'Deputy Chief', 'Supervisor', 'Lead'].map((t) => ({ value: t, label: t }))}
                 value={leaderTitle}
@@ -489,6 +490,7 @@ export default function Dossier() {
   const [closing, setClosing] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
   const docRef = useRef<HTMLDivElement>(null)
+  const tabsRef = useRef<HTMLDivElement>(null)
   const [editOpen, setEditOpen] = useState(false)
   const [eventOpen, setEventOpen] = useState(false)
   const [discOpen, setDiscOpen] = useState(false)
@@ -556,6 +558,51 @@ export default function Dossier() {
     gsap.fromTo(docRef.current, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.35, ease: 'power2.out' })
   }, [section])
 
+  // smooth horizontal scroll for the index tabs · wheel sets a target,
+  // each frame eases toward it (no jumps, no coast)
+  const tabsTarget = useRef<number | null>(null)
+  const tabsWritten = useRef(0)
+  useAnimationFrame(() => {
+    const el = tabsRef.current
+    if (!el || tabsTarget.current == null) return
+    const max = el.scrollWidth - el.clientWidth
+    const target = Math.max(0, Math.min(max, tabsTarget.current))
+    const next = el.scrollLeft + (target - el.scrollLeft) * 0.16
+    if (Math.abs(target - next) < 0.5) {
+      el.scrollLeft = target
+      tabsWritten.current = target
+      tabsTarget.current = null
+      return
+    }
+    el.scrollLeft = next
+    tabsWritten.current = next
+  })
+
+  // translate vertical mouse-wheel into horizontal scroll on the tabs
+  useEffect(() => {
+    const el = tabsRef.current
+    if (!el) return
+    const onWheel = (e: WheelEvent) => {
+      if (el.scrollWidth <= el.clientWidth) return
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return
+      e.preventDefault()
+      const d = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY
+      const max = el.scrollWidth - el.clientWidth
+      const base = tabsTarget.current ?? el.scrollLeft
+      tabsTarget.current = Math.max(0, Math.min(max, base + d))
+    }
+    // native scrolls (trackpad / drag) cancel any pending eased target
+    const onScroll = () => {
+      if (Math.abs(el.scrollLeft - tabsWritten.current) > 2) tabsTarget.current = null
+    }
+    el.addEventListener('wheel', onWheel, { passive: false })
+    el.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      el.removeEventListener('wheel', onWheel)
+      el.removeEventListener('scroll', onScroll)
+    }
+  }, [p?.id, access?.view])
+
   const close = () => {
     if (closing) return
     setClosing(true)
@@ -615,10 +662,9 @@ export default function Dossier() {
   const fto = cadet?.ftoId ? personById(db, cadet.ftoId) : null
 
   return (
-    <div ref={rootRef} data-lenis-prevent className="fixed inset-0 z-40 bg-paper/[0.97] backdrop-blur-sm overflow-y-auto">
+    <div ref={rootRef} data-lenis-prevent className="fixed inset-0 z-40 bg-paper overflow-y-auto">
       {/* subtle backdrop texture */}
-      <div className="fixed inset-0 grain pointer-events-none" />
-
+      
       <div className="relative max-w-[1200px] mx-auto px-6 py-6 min-h-full flex flex-col">
         {/* top bar */}
         <div className="flex items-center justify-between mb-5">
@@ -635,9 +681,9 @@ export default function Dossier() {
         </div>
 
         {/* dossier sheet */}
-        <div className="dossier-panel flex-1 bg-surface rounded-2xl border border-lineSoft shadow-dossier overflow-hidden flex flex-col min-h-[70vh]">
+        <div className="dossier-panel flex-1 bg-surface rounded-md border border-line overflow-hidden flex flex-col min-h-[70vh]">
           {/* file header */}
-          <div className="px-8 pt-7 pb-5 border-b border-lineSoft bg-gradient-to-b from-ivory/50 to-transparent">
+          <div className="px-8 pt-7 pb-5 border-b border-line bg-ivory/60">
             <div className="flex items-start gap-5 flex-wrap">
               <Avatar name={p.fullName} size={72} />
               <div className="min-w-0 flex-1">
@@ -658,7 +704,7 @@ export default function Dossier() {
           </div>
 
           {/* index tabs */}
-          <div className="flex gap-1 px-6 pt-3 overflow-x-auto no-scrollbar border-b border-lineSoft bg-ivory/30">
+          <div ref={tabsRef} className="flex gap-1 px-6 pt-3 overflow-x-auto no-scrollbar border-b border-lineSoft bg-ivory/30">
             {sections.map((s) => (
               <button
                 key={s.id}
@@ -991,7 +1037,7 @@ function SeparateModal({ open, onClose, p, pars, actor }: {
         </p>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Separation type">
-            <Select
+            <GlideSelect
               options={[{ value: 'resignation', label: 'Resignation' }, { value: 'termination', label: 'Termination' }]}
               value={type}
               onChange={(v) => setType(v as any)}
@@ -999,7 +1045,7 @@ function SeparateModal({ open, onClose, p, pars, actor }: {
           </Field>
           <Field label="Effective date"><input type="date" className="input" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
           <Field label="Linked PAR">
-            <Select
+            <GlideSelect
               placeholder="· None / administrative ·"
               options={pars.map((x: any) => ({ value: x.id, label: `${x.ref} · ${PAR_TYPE_LABELS[x.type as ParType]}` }))}
               value={parId}

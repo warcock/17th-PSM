@@ -84,7 +84,7 @@ export default function FtoReports() {
                   onClick={() => setSelectedCadet(c.id)}
                   className={`w-full text-left px-4 py-3 flex items-center gap-3 transition-colors ${selectedCadet === c.id ? 'bg-accentSoft/60' : 'hover:bg-ivory/50'}`}
                 >
-                  <div className="w-8 h-8 rounded-full bg-navyDeep text-paper text-[11px] font-bold flex items-center justify-center shrink-0">
+                  <div className="w-8 h-8 rounded-full bg-navyDeep text-cream text-[11px] font-bold flex items-center justify-center shrink-0">
                     {c.fullName.split(' ').map((n) => n[0]).slice(0, 2).join('')}
                   </div>
                   <div className="min-w-0 flex-1">

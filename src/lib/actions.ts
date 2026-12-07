@@ -405,6 +405,34 @@ export function completePar(db: Database, parId: string, actor: string): { ok: b
       summary = newRank ? `Demoted ${p.fullName} to ${newRank}.` : `Demotion PAR for ${p.fullName} completed (rank unchanged).`
       break
     }
+    case 'suspension': {
+      setStatus('Suspended')
+      const dur = f.duration ? ` · ${f.duration}` : ''
+      addCareerEvent(db, p.id, 'suspension', f.startDate || f.effectiveDate || now,
+        `Suspension${dur}`, par.reason, actor,
+        { authority: f.authority || f.approver || '', parId: par.id })
+      summary = `Suspended ${p.fullName}${dur}.`
+      break
+    }
+    case 'reinstatement': {
+      const newRank = f.newRank || f.proposedRank || ''
+      const dest = f.destination || f.division || ''
+      if (newRank) p.rank = newRank
+      if (dest) {
+        for (const s of db.subdivisions) {
+          for (const m of s.members) if (m.personnelId === p.id && !m.endedOn) m.endedOn = now
+        }
+        const target = db.subdivisions.find((s) => s.name.toLowerCase() === dest.toLowerCase())
+        if (target) addMember(db, target.id, p.id, f.newRole || 'Member')
+      }
+      setStatus('Active')
+      p.updatedAt = nowISO()
+      addCareerEvent(db, p.id, 'reinstatement', now,
+        `Reinstated${newRank ? ` as ${newRank}` : ''}${dest ? ` · ${dest}` : ''}`,
+        par.reason, actor, { authority: f.authority || f.approver || '', parId: par.id })
+      summary = `Reinstated ${p.fullName} to active duty.`
+      break
+    }
     case 'termination': {
       setStatus('Terminated')
       for (const s of db.subdivisions) {

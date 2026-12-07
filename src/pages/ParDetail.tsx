@@ -9,17 +9,27 @@ import {
   PAR_TYPE_LABELS, can, ELEVATED_PAR_TYPES,
 } from '../types'
 import { StatusChip, Field, Modal, EmptyState } from '../components/ui'
+import { useToast } from '../lib/toast'
+import FuseButton from '../components/FuseButton'
 import {
   ArrowLeft, CheckCircle2, XCircle, HelpCircle, PlayCircle, Stamp,
   Paperclip, AlertTriangle, UserRound,
 } from 'lucide-react'
 
 const FIELD_LABELS: Record<string, string> = {
-  startDate: 'Start date', returnDate: 'Expected return', destination: 'Destination',
-  newRole: 'Requested role', effectiveDate: 'Effective date', newRank: 'Target rank',
+  startDate: 'Start date', returnDate: 'Expected return', destination: 'Destination division',
+  newRole: 'Requested role', effectiveDate: 'Proposed effective date', newRank: 'Proposed rank',
   supervisor: 'Recommending supervisor', performanceNotes: 'Performance notes',
-  records: 'Record references', authority: 'Submitting authority', details: 'Details',
+  records: 'Record references', authority: 'Authority', approver: 'Approving authority',
+  duration: 'Proposed duration', previousStatus: 'Previous status', details: 'Details',
   reason: 'Reason',
+}
+// internal id fields stored for syncing · never shown as request details
+const HIDDEN_FIELDS = new Set(['reason', 'approverId', 'supervisorId'])
+
+const EVIDENCE_LABELS: Record<string, string> = {
+  document: 'Document', discipline: 'Disciplinary', report: 'Report',
+  fto_report: 'FTO report', par: 'PAR', ia_case: 'IA case', other: 'Reference',
 }
 
 export default function ParDetail() {
@@ -28,7 +38,7 @@ export default function ParDetail() {
   const { role, userProfile } = useAuth()
   const [note, setNote] = useState('')
   const [actionModal, setActionModal] = useState<null | 'info' | 'reject' | 'approve' | 'complete'>(null)
-  const [toast, setToast] = useState('')
+  const toast = useToast()
 
   const par = useMemo(() => db?.pars.find((p) => p.id === id), [db, id])
   const subject = par && db ? personById(db, par.subjectId) : undefined
@@ -41,7 +51,9 @@ export default function ParDetail() {
   const actor = userProfile?.display_name || 'Reviewer'
   const isRequester = par.requesterName === actor
   const elevated = ELEVATED_PAR_TYPES.includes(par.type)
-  const selfApprovalBlocked = isRequester && elevated && !can(role, 'settings.manage')
+  // Requesters can never approve or reject their own PAR · another authorized
+  // reviewer must act, regardless of rank.
+  const selfReviewBlocked = isRequester
 
   const canReview = can(role, 'par.review') && ['submitted', 'under_review', 'info_requested'].includes(par.status)
   const canComplete = can(role, 'par.complete') && par.status === 'approved'
@@ -50,8 +62,7 @@ export default function ParDetail() {
   const act = (action: 'review_started' | 'info_requested' | 'approved' | 'rejected' | 'withdrawn', label: string) => {
     mutate((d) => { parTransition(d, par.id, action, actor, note) },
       { actor, action: `par.${action}`, entity: 'pars', entityId: par.id, summary: `${label} · ${par.ref}` })
-    setActionModal(null); setNote(''); setToast(`${label} recorded on ${par.ref}.`)
-    setTimeout(() => setToast(''), 3500)
+    setActionModal(null); setNote(''); toast(`${label} recorded on ${par.ref}.`)
   }
 
   const doComplete = () => {
@@ -96,8 +107,7 @@ export default function ParDetail() {
       }).catch((e) => console.error('Separation event write failed', e))
     }
     setActionModal(null)
-    setToast(result.ok ? result.message : result.message)
-    setTimeout(() => setToast(''), 5000)
+    toast(result.message)
   }
 
   const submitDraft = () => {
@@ -108,18 +118,17 @@ export default function ParDetail() {
       p.updatedAt = new Date().toISOString()
       p.approvals.push({ id: `ap-${Date.now()}`, by: actor, action: 'submitted', note: '', at: new Date().toISOString(), level: 1 })
     }, { actor, action: 'par.submit', entity: 'pars', entityId: par.id, summary: `Submitted ${par.ref}` })
-    setToast(`${par.ref} submitted for review.`)
-    setTimeout(() => setToast(''), 3000)
+    toast(`${par.ref} submitted for review.`)
   }
 
-  const fieldEntries = Object.entries(par.fields).filter(([k, v]) => v && k !== 'reason')
+  const fieldEntries = Object.entries(par.fields).filter(([k, v]) => v && !HIDDEN_FIELDS.has(k))
 
   return (
     <div className="max-w-4xl">
       <Link to="/pars" className="btn-ghost btn-sm mb-5 -ml-2"><ArrowLeft size={14} /> PAR register</Link>
 
       {/* document header */}
-      <div className="paper-doc rounded-2xl overflow-hidden">
+      <div className="paper-doc rounded-md overflow-hidden">
         <div className="px-7 pt-6 pb-5 border-b border-lineSoft flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="flex items-center gap-2.5 mb-1.5">
@@ -174,15 +183,16 @@ export default function ParDetail() {
               )}
             </section>
 
-            {/* attachments */}
+            {/* supporting evidence */}
             <section>
-              <div className="eyebrow mb-3">Attachments</div>
+              <div className="eyebrow mb-3">Supporting evidence</div>
               {par.attachments.length === 0 ? (
-                <div className="text-[13px] text-muted">No supporting documents attached.</div>
+                <div className="text-[13px] text-muted">No supporting references attached.</div>
               ) : (
                 <div className="space-y-1.5">
                   {par.attachments.map((a, i) => (
-                    <div key={i} className="flex items-center gap-2.5 rounded-lg border border-lineSoft bg-ivory/50 px-3.5 py-2.5 text-[12.5px]">
+                    <div key={i} className="flex items-center gap-2.5 rounded-md border border-lineSoft bg-ivory/50 px-3.5 py-2.5 text-[12.5px]">
+                      <span className="chip bg-surface text-muted border border-line shrink-0">{EVIDENCE_LABELS[a.kind || 'document'] || a.kind}</span>
                       <Paperclip size={14} className="text-muted" />
                       <span className="flex-1 truncate font-medium">{a.name}</span>
                       <span className="text-muted text-[11px]">{a.size}</span>
@@ -234,7 +244,7 @@ export default function ParDetail() {
                 {isDraft && (
                   <button className="btn-primary w-full justify-center" onClick={submitDraft}>Submit for review</button>
                 )}
-                {canReview && (
+                {canReview && !selfReviewBlocked && (
                   <>
                     <button className="btn-ghost w-full justify-center" onClick={() => setActionModal('approve')}>
                       <CheckCircle2 size={14} className="text-sage" /> Approve
@@ -257,10 +267,10 @@ export default function ParDetail() {
                     <Stamp size={14} /> Complete action
                   </button>
                 )}
-                {selfApprovalBlocked && canReview && (
+                {selfReviewBlocked && canReview && (
                   <div className="flex items-start gap-2 text-[11.5px] text-amber bg-amberSoft/60 border border-amber/20 rounded-lg px-3 py-2.5">
                     <AlertTriangle size={13} className="shrink-0 mt-0.5" />
-                    You submitted this request · independent approval is required for elevated actions.
+                    You submitted this request · another authorized reviewer must approve or reject it.
                   </div>
                 )}
                 {!canReview && !isDraft && !canComplete && par.status !== 'rejected' && par.status !== 'withdrawn' && (
@@ -273,7 +283,7 @@ export default function ParDetail() {
             {subject && (
               <section className="rounded-xl border border-lineSoft bg-ivory/40 p-4">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-navyDeep text-paper flex items-center justify-center">
+                  <div className="w-10 h-10 rounded-full bg-navyDeep text-cream flex items-center justify-center">
                     <UserRound size={16} />
                   </div>
                   <div className="min-w-0">
@@ -305,12 +315,29 @@ export default function ParDetail() {
               {par.type === 'resignation' && '→ Status set to Resigned; record moves to the archive (preserved, not deleted).'}
               {par.type === 'promotion' && '→ Rank updated; promotion event recorded.'}
               {par.type === 'demotion' && '→ Rank updated; demotion event recorded.'}
+              {par.type === 'suspension' && '→ Status set to Suspended; suspension event recorded.'}
               {par.type === 'termination' && '→ Status set to Terminated; record moves to the archive (preserved, not deleted).'}
+              {par.type === 'reinstatement' && '→ Status set to Active; optional rank/division applied; reinstatement event recorded.'}
               {par.type === 'other' && '→ Completion event recorded on the career timeline.'}
             </div>
             <div className="flex justify-end gap-2">
               <button className="btn-ghost" onClick={() => setActionModal(null)}>Cancel</button>
-              <button className="btn-primary" onClick={doComplete}>Confirm completion</button>
+              <FuseButton
+                size="sm"
+                radius={8}
+                label="Confirm completion"
+                doneLabel="Completed"
+                undoLabel="Undo"
+                icon={<Stamp size={13} />}
+                color="rgb(var(--c-brick))"
+                background="rgb(var(--c-brickSoft))"
+                fuseColor="rgb(var(--c-brick))"
+                fuse="bottom"
+                fuseThickness={2}
+                undoWindow={2500}
+                commitOn="fuseEnd"
+                onCommit={doComplete}
+              />
             </div>
           </div>
         ) : (
@@ -324,25 +351,40 @@ export default function ParDetail() {
             )}
             <div className="flex justify-end gap-2">
               <button className="btn-ghost" onClick={() => setActionModal(null)}>Cancel</button>
-              <button
-                className={actionModal === 'reject' ? 'btn-danger' : 'btn-primary'}
-                onClick={() => act(
-                  actionModal === 'approve' ? 'approved' : actionModal === 'reject' ? 'rejected' : 'info_requested',
-                  actionModal === 'approve' ? 'Approved' : actionModal === 'reject' ? 'Rejected' : 'Info requested'
-                )}
-              >
-                {actionModal === 'approve' ? 'Approve' : actionModal === 'reject' ? 'Reject' : 'Send request'}
-              </button>
+              {actionModal === 'reject' ? (
+                <FuseButton
+                  size="sm"
+                  radius={8}
+                  label="Reject request"
+                  doneLabel="Rejected"
+                  undoLabel="Undo"
+                  icon={<XCircle size={13} />}
+                  color="rgb(var(--c-brick))"
+                  background="rgb(var(--c-brickSoft))"
+                  fuseColor="rgb(var(--c-brick))"
+                  fuse="bottom"
+                  fuseThickness={2}
+                  undoWindow={2500}
+                  commitOn="fuseEnd"
+                  onCommit={() => act('rejected', 'Rejected')}
+                />
+              ) : (
+                <button
+                  className="btn-primary"
+                  onClick={() => act(
+                    actionModal === 'approve' ? 'approved' : 'info_requested',
+                    actionModal === 'approve' ? 'Approved' : 'Info requested'
+                  )}
+                >
+                  {actionModal === 'approve' ? 'Approve' : 'Send request'}
+                </button>
+              )}
             </div>
           </div>
         )}
       </Modal>
 
-      {toast && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-navyDeep text-paper text-[13px] font-medium px-5 py-3 rounded-xl shadow-lift flex items-center gap-2">
-          <CheckCircle2 size={15} className="text-sage" /> {toast}
-        </div>
-      )}
+
     </div>
   )
 }

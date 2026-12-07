@@ -19,7 +19,9 @@ export type ParType =
   | 'resignation'
   | 'promotion'
   | 'demotion'
+  | 'suspension'
   | 'termination'
+  | 'reinstatement'
   | 'other'
 
 export type ParStatus =
@@ -181,6 +183,7 @@ export interface ParAttachment {
   name: string
   size: string
   uploadedAt: string
+  kind?: string // 'document' | 'discipline' | 'report' | 'ia_case' | 'par' | 'other'
 }
 
 export interface PersonnelActionRequest {
@@ -267,7 +270,9 @@ export const PAR_TYPE_LABELS: Record<ParType, string> = {
   resignation: 'Resignation',
   promotion: 'Promotion Recommendation',
   demotion: 'Demotion Recommendation',
+  suspension: 'Suspension',
   termination: 'Termination Request',
+  reinstatement: 'Reinstatement',
   other: 'Other Action',
 }
 
@@ -304,7 +309,17 @@ export const CAREER_EVENT_LABELS: Record<CareerEventType, string> = {
 }
 
 // PAR types restricted to elevated roles
-export const ELEVATED_PAR_TYPES: ParType[] = ['promotion', 'demotion', 'termination']
+export const ELEVATED_PAR_TYPES: ParType[] = ['promotion', 'demotion', 'suspension', 'termination', 'reinstatement']
+
+// Source rosters sometimes stuff role labels into the rank column
+// (Game Warden, BCSO Officer…). These are positions, not ranks.
+const NON_RANK_LABELS = new Set([
+  'game warden', 'undersheriff', 'undersherrif', 'supervisor',
+  'bcso officer', 'air-1 lead', 'role',
+])
+export function isRankLabel(rank: string): boolean {
+  return !NON_RANK_LABELS.has(rank.trim().toLowerCase())
+}
 
 export function can(role: UserRole, action: string): boolean {
   const rank: Record<UserRole, number> = { viewer: 0, supervisor: 1, high_command: 2, command: 3, admin: 4 }
@@ -340,7 +355,7 @@ export function emptyDatabase(): Database {
     audit: [],
     settings: {
       subdivisions: ['SWAT', 'MBU', 'HR', 'IA', 'AIR-1', 'HSIU', 'Marines'],
-      parTypesEnabled: ['loa', 'transfer', 'resignation', 'promotion', 'demotion', 'termination', 'other'],
+      parTypesEnabled: ['loa', 'transfer', 'resignation', 'promotion', 'demotion', 'suspension', 'termination', 'reinstatement', 'other'],
       requireSecondApproval: false,
     },
     seq: { par: 0, parYear: new Date().getFullYear(), doc: 0 },

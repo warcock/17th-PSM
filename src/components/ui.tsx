@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { X, Search, Inbox } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { PersonnelStatus, ParStatus, Severity, DisciplineStatus } from '../types'
+import GlideSelectMenu from './GlideSelect'
 
 // ─── Page header ─────────────────────────────────────────────────────────────
 
@@ -20,10 +21,10 @@ export function PageHeader({
   titleClassName?: string
 }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-4 mb-7">
+    <div className="flex flex-wrap items-end justify-between gap-4 mb-6 pb-4 border-b border-line">
       <div>
         {eyebrow && <div className="eyebrow mb-1.5">{eyebrow}</div>}
-        <h1 className={`text-[30px] font-semibold tracking-tight text-ink leading-none ${titleClassName || 'font-serif'}`}>{title}</h1>
+        <h1 className={`text-[24px] font-semibold tracking-tight text-ink leading-none ${titleClassName || ''}`}>{title}</h1>
         {sub && <p className="text-[13px] text-muted mt-2 max-w-xl">{sub}</p>}
       </div>
       {actions && <div className="flex items-center gap-2">{actions}</div>}
@@ -50,7 +51,7 @@ const statusStyles: Record<string, string> = {
   approved: 'bg-sageSoft text-sage',
   rejected: 'bg-brickSoft text-brick',
   withdrawn: 'bg-sand text-muted',
-  completed: 'bg-navyDeep text-paper',
+  completed: 'bg-navyDeep text-cream',
   // discipline
   Appealed: 'bg-amberSoft text-amber',
   Overturned: 'bg-sageSoft text-sage',
@@ -85,7 +86,7 @@ const statusDot: Record<string, string> = {
 export function StatusChip({ status, dot = false }: { status: string; dot?: boolean }) {
   const cls = statusStyles[status] || 'bg-sand text-muted'
   return (
-    <span className={`chip ${cls} border border-black/5`}>
+    <span className={`chip border ${cls}`}>
       {dot && <span className={`w-1.5 h-1.5 rounded-full ${statusDot[status] || 'bg-muted'}`} />}
       {status.replace(/_/g, ' ')}
     </span>
@@ -139,21 +140,21 @@ export function Modal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
         >
-          <div className="absolute inset-0 bg-navyDeep/45 backdrop-blur-[2px]" onClick={onClose} />
+          <div className="absolute inset-0 bg-navyDeep/50" onClick={onClose} />
           <motion.div
-            initial={{ opacity: 0, y: 16, scale: 0.98 }}
+            initial={{ opacity: 0, y: 12, scale: 0.99 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 8, scale: 0.98 }}
-            transition={{ type: 'spring', stiffness: 380, damping: 32 }}
-            className={`relative w-full ${wide ? 'max-w-2xl' : 'max-w-md'} bg-surface rounded-2xl shadow-dossier border border-lineSoft max-h-[88vh] flex flex-col`}
+            exit={{ opacity: 0, y: 6, scale: 0.99 }}
+            transition={{ duration: 0.15, ease: 'easeOut' }}
+            className={`relative w-full ${wide ? 'max-w-2xl' : 'max-w-md'} bg-surface rounded-md shadow-dossier border border-line max-h-[88vh] flex flex-col`}
           >
-            <div className="flex items-center justify-between px-6 py-4 border-b border-lineSoft">
-              <h3 className="font-serif text-[18px] font-semibold">{title}</h3>
-              <button onClick={onClose} className="p-1.5 text-muted hover:text-ink rounded-lg hover:bg-ivory transition-colors">
-                <X size={17} />
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-line">
+              <h3 className="text-[15px] font-semibold tracking-tight">{title}</h3>
+              <button onClick={onClose} className="p-1 text-muted hover:text-ink rounded transition-colors">
+                <X size={16} />
               </button>
             </div>
-            <div data-lenis-prevent className="overflow-y-auto px-6 py-5">{children}</div>
+            <div data-lenis-prevent className="overflow-y-auto px-5 py-4">{children}</div>
           </motion.div>
         </motion.div>
       )}
@@ -181,21 +182,21 @@ export function Drawer({
     <AnimatePresence>
       {open && (
         <motion.div className="fixed inset-0 z-50" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-          <div className="absolute inset-0 bg-navyDeep/40 backdrop-blur-[2px]" onClick={onClose} />
+          <div className="absolute inset-0 bg-navyDeep/50" onClick={onClose} />
           <motion.div
             initial={{ x: '100%' }}
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
-            transition={{ type: 'spring', stiffness: 320, damping: 34 }}
+            transition={{ type: 'spring', stiffness: 380, damping: 36 }}
             className={`absolute right-0 top-0 h-full w-full ${wide ? 'max-w-2xl' : 'max-w-md'} bg-surface shadow-dossier flex flex-col`}
           >
-            <div className="flex items-center justify-between px-6 py-4 border-b border-lineSoft">
-              <h3 className="font-serif text-[18px] font-semibold">{title}</h3>
-              <button onClick={onClose} className="p-1.5 text-muted hover:text-ink rounded-lg hover:bg-ivory">
-                <X size={17} />
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-line">
+              <h3 className="text-[15px] font-semibold tracking-tight">{title}</h3>
+              <button onClick={onClose} className="p-1 text-muted hover:text-ink rounded transition-colors">
+                <X size={16} />
               </button>
             </div>
-            <div data-lenis-prevent className="flex-1 overflow-y-auto px-6 py-5">{children}</div>
+            <div data-lenis-prevent className="flex-1 overflow-y-auto px-5 py-4">{children}</div>
           </motion.div>
         </motion.div>
       )}
@@ -209,10 +210,10 @@ export function Drawer({
 export function EmptyState({ title, sub, action }: { title: string; sub?: string; action?: React.ReactNode }) {
   return (
     <div className="flex flex-col items-center justify-center py-16 text-center">
-      <div className="w-12 h-12 rounded-full bg-ivory border border-lineSoft flex items-center justify-center mb-4">
-        <Inbox size={20} className="text-muted" />
+      <div className="w-10 h-10 rounded-sm bg-ivory border border-line flex items-center justify-center mb-3">
+        <Inbox size={18} className="text-muted" />
       </div>
-      <div className="font-serif text-[17px] font-semibold text-ink">{title}</div>
+      <div className="text-[14px] font-semibold text-ink">{title}</div>
       {sub && <div className="text-[13px] text-muted mt-1 max-w-sm">{sub}</div>}
       {action && <div className="mt-4">{action}</div>}
     </div>
@@ -475,5 +476,34 @@ export function DefRow({ label, value }: { label: string; value: React.ReactNode
       <span className="text-[12px] text-muted">{label}</span>
       <span className="text-[13px] text-ink font-medium text-right">{value || '·'}</span>
     </div>
+  )
+}
+
+// ─── GlideSelect · dropdown picker (React Bits port, app-themed) ─────────────
+// `searchable` adds a filter box inside the menu; `allowCustom` lets Enter
+// commit free text when nothing matches (used for rank entry).
+export function GlideSelect({
+  searchable,
+  allowCustom,
+  ...props
+}: React.ComponentProps<typeof ComboSelect> & { searchable?: boolean }) {
+  return (
+    <GlideSelectMenu
+      options={props.options.map((o) => ({ value: o.value, label: o.label, tag: o.hint, disabled: o.disabled }))}
+      value={props.value}
+      onChange={(v) => props.onChange(v)}
+      placeholder={props.placeholder}
+      searchable={!!searchable || !!allowCustom}
+      allowCustom={!!allowCustom}
+      accentColor="rgb(var(--c-accent))"
+      surfaceColor="rgb(var(--c-surface))"
+      highlightColor="rgb(var(--c-sand))"
+      textColor="rgb(var(--c-ink))"
+      size="md"
+      radius={10}
+      menuWidth={240}
+      ariaLabel={props.placeholder || 'Select'}
+      className={`glide-select--app ${props.className || ''}`}
+    />
   )
 }

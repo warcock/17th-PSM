@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useDatabase } from '../lib/store'
 import { useAuth } from '../contexts/AuthContext'
-import { PageHeader, StatusChip, SearchInput, Modal, Field, EmptyState } from '../components/ui'
+import { PageHeader, StatusChip, SearchInput, Modal, Field, EmptyState, GlideSelect } from '../components/ui'
 import { personById, formatDate, todayISO } from '../lib/seed'
 import { addDisciplinaryRecord } from '../lib/actions'
 import { can } from '../types'
@@ -70,14 +70,18 @@ export default function Discipline() {
 
       <div className="flex flex-wrap items-center gap-3 mb-5">
         <SearchInput value={query} onChange={setQuery} placeholder="Search records, officers…" className="w-72" />
-        <select className="input w-auto" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
-          <option value="">All statuses</option>
-          {['Active', 'Appealed', 'Resolved', 'Overturned', 'Expired'].map((s) => <option key={s}>{s}</option>)}
-        </select>
-        <select className="input w-auto" value={sevFilter} onChange={(e) => setSevFilter(e.target.value)}>
-          <option value="">All severities</option>
-          {['Minor', 'Moderate', 'Major', 'Critical'].map((s) => <option key={s}>{s}</option>)}
-        </select>
+        <GlideSelect
+          className="w-44"
+          options={[{ value: '', label: 'All statuses' }, ...['Active', 'Appealed', 'Resolved', 'Overturned', 'Expired'].map((s) => ({ value: s, label: s }))]}
+          value={statusFilter}
+          onChange={setStatusFilter}
+        />
+        <GlideSelect
+          className="w-44"
+          options={[{ value: '', label: 'All severities' }, ...['Minor', 'Moderate', 'Major', 'Critical'].map((s) => ({ value: s, label: s }))]}
+          value={sevFilter}
+          onChange={setSevFilter}
+        />
       </div>
 
       <div className="card overflow-hidden">
@@ -127,20 +131,27 @@ export default function Discipline() {
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <Field label="Subject *">
-              <select className="input" value={form.personnelId} onChange={(e) => setForm({ ...form, personnelId: e.target.value })}>
-                <option value="">Select personnel…</option>
-                {db.personnel.map((p) => <option key={p.id} value={p.id}>{p.fullName} (#{p.callsign})</option>)}
-              </select>
+              <GlideSelect
+                searchable
+                options={[{ value: '', label: 'Select personnel…' }, ...db.personnel.map((p) => ({ value: p.id, label: `${p.fullName} (#${p.callsign})` }))]}
+                value={form.personnelId}
+                onChange={(v) => setForm({ ...form, personnelId: v })}
+                placeholder="Select personnel…"
+              />
             </Field>
             <Field label="Action type">
-              <select className="input" value={form.actionType} onChange={(e) => setForm({ ...form, actionType: e.target.value })}>
-                {TYPES.map((t) => <option key={t}>{t}</option>)}
-              </select>
+              <GlideSelect
+                options={TYPES.map((t) => ({ value: t, label: t }))}
+                value={form.actionType}
+                onChange={(v) => setForm({ ...form, actionType: v })}
+              />
             </Field>
             <Field label="Severity">
-              <select className="input" value={form.severity} onChange={(e) => setForm({ ...form, severity: e.target.value })}>
-                {['Minor', 'Moderate', 'Major', 'Critical'].map((s) => <option key={s}>{s}</option>)}
-              </select>
+              <GlideSelect
+                options={['Minor', 'Moderate', 'Major', 'Critical'].map((s) => ({ value: s, label: s }))}
+                value={form.severity}
+                onChange={(v) => setForm({ ...form, severity: v })}
+              />
             </Field>
             <Field label="Date"><input type="date" className="input" value={form.issuedOn} onChange={(e) => setForm({ ...form, issuedOn: e.target.value })} /></Field>
           </div>
