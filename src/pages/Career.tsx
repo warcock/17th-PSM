@@ -47,7 +47,7 @@ export default function Career() {
       />
 
       <div className="flex flex-wrap items-center gap-3 mb-6">
-        <SearchInput value={query} onChange={setQuery} placeholder="Search events or personnel…" className="w-80" />
+        <SearchInput value={query} onChange={setQuery} placeholder="Search events or personnel…" className="w-full sm:w-80" />
         <GlideSelect
           className="w-52"
           options={[{ value: '', label: 'All event types' }, ...Object.entries(CAREER_EVENT_LABELS).map(([k, v]) => ({ value: k, label: v }))]}

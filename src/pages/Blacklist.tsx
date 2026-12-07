@@ -55,14 +55,14 @@ export default function Blacklist() {
         actions={canManage ? <button className="btn-primary" onClick={() => setAddOpen(true)}><Plus size={14} /> Add restriction</button> : undefined}
       />
 
-      <div className="grid grid-cols-3 gap-4 mb-6 max-w-2xl">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6 max-w-2xl">
         <div className="card p-4"><div className="text-[11px] uppercase tracking-micro text-muted">Active restrictions</div><div className="font-serif text-[26px] font-semibold text-brick mt-1">{counts.active}</div></div>
         <div className="card p-4"><div className="text-[11px] uppercase tracking-micro text-muted">Eligible to reapply</div><div className="font-serif text-[26px] font-semibold text-sage mt-1">{counts.eligible}</div></div>
         <div className="card p-4"><div className="text-[11px] uppercase tracking-micro text-muted">Expired / lifted</div><div className="font-serif text-[26px] font-semibold text-muted mt-1">{counts.expired}</div></div>
       </div>
 
-      <div className="sticky top-12 z-20 -mx-6 px-6 py-3 mb-5 bg-paper border-b border-lineSoft flex flex-wrap items-center gap-3">
-        <SearchInput value={q} onChange={setQ} placeholder="Search name, Discord ID, reason…" className="w-72" />
+      <div className="sticky top-12 z-20 -mx-4 px-4 py-3 mb-5 bg-paper border-b border-lineSoft flex flex-wrap items-center gap-3 sm:-mx-6 sm:px-6">
+        <SearchInput value={q} onChange={setQ} placeholder="Search name, Discord ID, reason…" className="w-full sm:w-72" />
         <RubberSegment
           items={[
             { value: 'all', label: 'All' },
@@ -81,6 +81,7 @@ export default function Blacklist() {
         <EmptyState title="No restrictions" sub="Interview denials will automatically create 14-day reapplication restrictions here." />
       ) : (
         <div className="card overflow-hidden">
+          <div className="overflow-x-auto">
           <table className="w-full">
             <thead>
               <tr className="border-b border-lineSoft text-left">
@@ -124,6 +125,7 @@ export default function Blacklist() {
               })}
             </tbody>
           </table>
+          </div>
         </div>
       )}
 

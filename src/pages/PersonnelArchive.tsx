@@ -325,7 +325,7 @@ export default function PersonnelArchive() {
 
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-3 mb-7">
-        <SearchInput value={query} onChange={setQuery} placeholder="Search name, callsign, rank, Discord…" className="w-72" />
+        <SearchInput value={query} onChange={setQuery} placeholder="Search name, callsign, rank, Discord…" className="w-full sm:w-72" />
         <GlideSelect searchable className="w-44" placeholder="All ranks" options={ranks.map((r) => ({ value: r, label: r }))} value={rankFilter} onChange={setRankFilter} />
         <GlideSelect className="w-44" placeholder="All statuses" options={statuses.map((s) => ({ value: s, label: s }))} value={statusFilter} onChange={setStatusFilter} />
         <GlideSelect

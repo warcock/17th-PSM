@@ -45,8 +45,8 @@ export default function Applications() {
         actions={canCreate ? <button className="btn-primary" onClick={() => setNewOpen(true)}><Plus size={14} /> New application</button> : undefined}
       />
 
-      <div className="sticky top-12 z-20 -mx-6 px-6 py-3 mb-5 bg-paper border-b border-lineSoft flex flex-wrap items-center gap-3">
-        <SearchInput value={q} onChange={setQ} placeholder="Search name, Discord, region…" className="w-72" />
+      <div className="sticky top-12 z-20 -mx-4 px-4 py-3 mb-5 bg-paper border-b border-lineSoft flex flex-wrap items-center gap-3 sm:-mx-6 sm:px-6">
+        <SearchInput value={q} onChange={setQ} placeholder="Search name, Discord, region…" className="w-full sm:w-72" />
         <div className="overflow-x-auto max-w-full">
           <RubberSegment
             items={[

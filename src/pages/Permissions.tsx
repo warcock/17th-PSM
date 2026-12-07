@@ -195,7 +195,7 @@ function AddRuleModal({
     <Modal open={!!permission} onClose={onClose} title={`Grant · ${permission.label}`}>
       <div className="space-y-4">
         <Field label="Scope">
-          <div className="grid grid-cols-4 gap-1.5">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
             {(Object.keys(SCOPE_META) as RuleScopeType[]).map((s) => (
               <button
                 key={s}

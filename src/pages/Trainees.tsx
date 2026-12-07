@@ -65,14 +65,14 @@ export default function Trainees() {
         actions={canManage ? <button className="btn-primary" onClick={() => setAddOpen(true)}><Plus size={14} /> Add trainee</button> : undefined}
       />
 
-      <div className="grid grid-cols-3 gap-4 mb-6 max-w-2xl">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6 max-w-2xl">
         <div className="card p-4"><div className="text-[11px] uppercase tracking-micro text-muted">Waiting now</div><div className="font-serif text-[26px] font-semibold text-ink mt-1">{waiting}</div></div>
         <div className="card p-4"><div className="text-[11px] uppercase tracking-micro text-muted">In training</div><div className="font-serif text-[26px] font-semibold text-ink mt-1">{queue.rows.filter((t) => t.status === 'in_training').length}</div></div>
         <div className="card p-4"><div className="text-[11px] uppercase tracking-micro text-muted">Completed</div><div className="font-serif text-[26px] font-semibold text-ink mt-1">{queue.rows.filter((t) => t.status === 'completed').length}</div></div>
       </div>
 
-      <div className="sticky top-12 z-20 -mx-6 px-6 py-3 mb-5 bg-paper border-b border-lineSoft flex flex-wrap items-center gap-3">
-        <SearchInput value={q} onChange={setQ} placeholder="Search trainees…" className="w-64" />
+      <div className="sticky top-12 z-20 -mx-4 px-4 py-3 mb-5 bg-paper border-b border-lineSoft flex flex-wrap items-center gap-3 sm:-mx-6 sm:px-6">
+        <SearchInput value={q} onChange={setQ} placeholder="Search trainees…" className="w-full sm:w-64" />
         <RubberSegment
           items={[
             { value: 'waiting', label: TRAINEE_STATUS_LABELS.waiting },
@@ -91,6 +91,7 @@ export default function Trainees() {
         <EmptyState title="No trainees" sub="People added to the training queue will appear here." />
       ) : (
         <div className="card overflow-hidden">
+          <div className="overflow-x-auto">
           <table className="w-full">
             <thead>
               <tr className="border-b border-lineSoft text-left">
@@ -157,6 +158,7 @@ export default function Trainees() {
               ))}
             </tbody>
           </table>
+          </div>
         </div>
       )}
 

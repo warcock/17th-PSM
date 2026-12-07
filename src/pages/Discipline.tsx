@@ -69,7 +69,7 @@ export default function Discipline() {
       />
 
       <div className="flex flex-wrap items-center gap-3 mb-5">
-        <SearchInput value={query} onChange={setQuery} placeholder="Search records, officers…" className="w-72" />
+        <SearchInput value={query} onChange={setQuery} placeholder="Search records, officers…" className="w-full sm:w-72" />
         <GlideSelect
           className="w-44"
           options={[{ value: '', label: 'All statuses' }, ...['Active', 'Appealed', 'Resolved', 'Overturned', 'Expired'].map((s) => ({ value: s, label: s }))]}

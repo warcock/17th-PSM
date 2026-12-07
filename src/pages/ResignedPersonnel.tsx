@@ -63,7 +63,7 @@ export default function ResignedPersonnel() {
       />
 
       <div className="flex items-center gap-3 mb-5">
-        <SearchInput value={query} onChange={setQuery} placeholder="Search name, rank, callsign…" className="max-w-xs" />
+        <SearchInput value={query} onChange={setQuery} placeholder="Search name, rank, callsign…" className="w-full sm:max-w-xs" />
         <span className="text-[12px] text-muted">{separated.length} record{separated.length === 1 ? '' : 's'}</span>
       </div>
 
@@ -74,6 +74,7 @@ export default function ResignedPersonnel() {
         />
       ) : (
         <div className="card overflow-hidden">
+          <div className="overflow-x-auto">
           <table className="w-full">
             <thead>
               <tr className="border-b border-lineSoft text-left">
@@ -127,6 +128,7 @@ export default function ResignedPersonnel() {
               ))}
             </tbody>
           </table>
+          </div>
         </div>
       )}
 

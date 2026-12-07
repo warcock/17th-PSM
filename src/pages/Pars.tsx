@@ -130,7 +130,7 @@ export default function Pars() {
       </div>
 
       {/* tabs + filters · sticky under the top bar */}
-      <div className="sticky top-12 z-20 -mx-6 px-6 py-3 mb-5 bg-paper border-b border-lineSoft flex flex-wrap items-center gap-3">
+      <div className="sticky top-12 z-20 -mx-4 px-4 py-3 mb-5 bg-paper border-b border-lineSoft flex flex-wrap items-center gap-3 sm:-mx-6 sm:px-6">
         <RubberSegment
           items={TABS.map((t) => ({ value: t.id, label: t.label }))}
           value={tab}
@@ -138,7 +138,7 @@ export default function Pars() {
           aria-label="Filter PARs by status"
           {...RS_FILTER_THEME}
         />
-        <SearchInput value={query} onChange={setQuery} placeholder="Search ref, officer, requester…" className="w-64" />
+        <SearchInput value={query} onChange={setQuery} placeholder="Search ref, officer, requester…" className="w-full sm:w-64" />
         <GlideSelect
           className="w-52 shrink-0"
           options={[{ value: '', label: 'All types' }, ...(Object.keys(PAR_TYPE_LABELS) as ParType[]).map((t) => ({ value: t, label: PAR_TYPE_LABELS[t] }))]}

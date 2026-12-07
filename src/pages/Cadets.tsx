@@ -119,7 +119,7 @@ export default function Cadets() {
         }
       />
 
-      <div className="mb-7"><SearchInput value={query} onChange={setQuery} placeholder="Search cadets…" className="w-80" /></div>
+      <div className="mb-7"><SearchInput value={query} onChange={setQuery} placeholder="Search cadets…" className="w-full sm:w-80" /></div>
 
       {view === 'archive' ? (
         <div ref={wallRef} className="space-y-10">

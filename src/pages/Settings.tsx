@@ -127,6 +127,7 @@ export default function Settings() {
           <div className="eyebrow">Role &amp; permission matrix</div>
         </div>
         <div className="rounded-xl border border-lineSoft overflow-hidden">
+          <div className="overflow-x-auto">
           <table className="w-full">
             <tbody className="divide-y divide-lineSoft/60">
               {permRows.map(([perm, min]) => (
@@ -141,6 +142,7 @@ export default function Settings() {
               ))}
             </tbody>
           </table>
+          </div>
         </div>
         <div className="mt-4 flex items-center gap-2 text-[11.5px] text-muted">
           <FileJson size={13} /> Your role: <b className="text-inkSoft">{ROLE_LABELS[role]}</b> · enforced server-side via Supabase RLS in production.

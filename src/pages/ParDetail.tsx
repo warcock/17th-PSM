@@ -129,7 +129,7 @@ export default function ParDetail() {
 
       {/* document header */}
       <div className="paper-doc rounded-md overflow-hidden">
-        <div className="px-7 pt-6 pb-5 border-b border-lineSoft flex flex-wrap items-start justify-between gap-4">
+        <div className="px-4 sm:px-7 pt-6 pb-5 border-b border-lineSoft flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="flex items-center gap-2.5 mb-1.5">
               <Stamp size={16} className="text-accent" />
@@ -153,7 +153,7 @@ export default function ParDetail() {
 
         <div className="grid grid-cols-1 lg:grid-cols-3">
           {/* main column */}
-          <div className="lg:col-span-2 px-7 py-6 space-y-6 border-r border-lineSoft/60">
+          <div className="lg:col-span-2 px-4 sm:px-7 py-6 space-y-6 border-r border-lineSoft/60">
             {/* details */}
             <section>
               <div className="eyebrow mb-3">Request details</div>
@@ -213,7 +213,7 @@ export default function ParDetail() {
           </div>
 
           {/* sidebar */}
-          <div className="px-7 py-6 space-y-6">
+          <div className="px-4 sm:px-7 py-6 space-y-6">
             {/* approval history */}
             <section>
               <div className="eyebrow mb-3">Approval history</div>

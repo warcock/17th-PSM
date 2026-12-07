@@ -4,7 +4,7 @@ import Lenis from 'lenis'
 import { useAuth } from '../contexts/AuthContext'
 import { isDark, setTheme } from '../lib/theme'
 import { usePermissions } from '../lib/permissions'
-import { Sun, Moon, ChevronDown } from 'lucide-react'
+import { Sun, Moon, ChevronDown, Menu } from 'lucide-react'
 import { useDatabase } from '../lib/store'
 import {
   ShieldCheck, FolderOpen, FileSignature, GraduationCap, Network,
@@ -120,7 +120,9 @@ export default function Layout() {
   // Collapsible groups · open by default; the group containing the active
   // route is forced open on navigation.
   const [closed, setClosed] = useState<Record<string, boolean>>({})
+  const [navOpen, setNavOpen] = useState(false)
   useEffect(() => {
+    setNavOpen(false)
     const active = visibleGroups.find((g) => g.items.some((i) => isActive(i.href)))
     if (active) setClosed((c) => (c[active.name] ? { ...c, [active.name]: false } : c))
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -135,8 +137,11 @@ export default function Layout() {
 
   return (
     <div className="flex min-h-screen bg-paper text-ink">
-      {/* ── Sidebar ─────────────────────────────────────────── */}
-      <aside className="w-[232px] shrink-0 bg-navyDeep text-cream flex flex-col sticky top-0 h-screen">
+      {/* ── Sidebar · drawer below md, sticky rail above ──────────── */}
+      {navOpen && (
+        <div className="fixed inset-0 z-40 bg-navyDeep/50 md:hidden" onClick={() => setNavOpen(false)} />
+      )}
+      <aside className={`fixed inset-y-0 left-0 z-50 w-[232px] shrink-0 bg-navyDeep text-cream flex flex-col transition-transform duration-200 ease-out md:sticky md:top-0 md:h-screen md:translate-x-0 md:z-auto ${navOpen ? 'translate-x-0' : '-translate-x-full'}`}>
         {/* Brand */}
         <div className="px-4 pt-5 pb-4 border-b border-white/10">
           <div className="flex items-center gap-2.5">
@@ -226,11 +231,18 @@ export default function Layout() {
       <main className="min-w-0 flex-1">
         {/* Top bar */}
         <header className="sticky top-0 z-30 bg-paper border-b border-line">
-          <div className="max-w-[1440px] mx-auto px-6 h-12 flex items-center justify-between">
-            <div className="flex items-center gap-2 text-[12px] text-muted">
-              <span className="font-medium text-inkSoft">SASP Records</span>
-              <span className="text-line">/</span>
-              <span className="text-ink font-medium">{current?.name || 'Overview'}</span>
+          <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-12 flex items-center justify-between">
+            <div className="flex items-center gap-2 text-[12px] text-muted min-w-0">
+              <button
+                onClick={() => setNavOpen(true)}
+                className="md:hidden -ml-1 p-1.5 rounded text-muted hover:text-ink hover:bg-ivory transition-colors"
+                aria-label="Open navigation"
+              >
+                <Menu size={17} />
+              </button>
+              <span className="font-medium text-inkSoft hidden sm:inline">SASP Records</span>
+              <span className="text-line hidden sm:inline">/</span>
+              <span className="text-ink font-medium truncate">{current?.name || 'Overview'}</span>
             </div>
             <div className="flex items-center gap-3">
               <button
@@ -254,7 +266,7 @@ export default function Layout() {
           </div>
         </header>
 
-        <div className="max-w-[1440px] mx-auto px-6 py-6">
+        <div className="max-w-[1440px] mx-auto px-4 py-5 sm:px-6 sm:py-6">
           <Outlet />
         </div>
       </main>

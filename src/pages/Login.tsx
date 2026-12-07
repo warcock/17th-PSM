@@ -33,7 +33,7 @@ export default function Login() {
   }
 
   return (
-    <div className="min-h-screen relative bg-navyDeep flex items-center justify-center p-6 overflow-hidden">
+    <div className="min-h-screen relative bg-navyDeep flex items-center justify-center p-4 sm:p-6 overflow-hidden">
       {/* backdrop · precinct photo */}
       <div
         className="absolute inset-0 bg-cover bg-center"
@@ -54,7 +54,7 @@ export default function Login() {
 
       {/* centered sign-in card */}
       <div className="relative w-full max-w-sm">
-        <div className="rounded-md border border-cream/15 bg-surface shadow-[0_24px_80px_rgb(0_0_0/0.45)] p-8">
+        <div className="rounded-md border border-cream/15 bg-surface shadow-[0_24px_80px_rgb(0_0_0/0.45)] p-6 sm:p-8">
           <div className="flex items-center gap-3 mb-7">
             <div className="w-11 h-11 rounded-lg bg-navyDeep text-cream flex items-center justify-center">
               <Landmark size={20} />

@@ -665,7 +665,7 @@ export default function Dossier() {
     <div ref={rootRef} data-lenis-prevent className="fixed inset-0 z-40 bg-paper overflow-y-auto">
       {/* subtle backdrop texture */}
       
-      <div className="relative max-w-[1200px] mx-auto px-6 py-6 min-h-full flex flex-col">
+      <div className="relative max-w-[1200px] mx-auto px-4 py-4 sm:px-6 sm:py-6 min-h-full flex flex-col">
         {/* top bar */}
         <div className="flex items-center justify-between mb-5">
           <button onClick={close} className="btn-ghost btn-sm">
@@ -683,7 +683,7 @@ export default function Dossier() {
         {/* dossier sheet */}
         <div className="dossier-panel flex-1 bg-surface rounded-md border border-line overflow-hidden flex flex-col min-h-[70vh]">
           {/* file header */}
-          <div className="px-8 pt-7 pb-5 border-b border-line bg-ivory/60">
+          <div className="px-4 sm:px-8 pt-7 pb-5 border-b border-line bg-ivory/60">
             <div className="flex items-start gap-5 flex-wrap">
               <Avatar name={p.fullName} size={72} />
               <div className="min-w-0 flex-1">
@@ -704,7 +704,7 @@ export default function Dossier() {
           </div>
 
           {/* index tabs */}
-          <div ref={tabsRef} className="flex gap-1 px-6 pt-3 overflow-x-auto no-scrollbar border-b border-lineSoft bg-ivory/30">
+          <div ref={tabsRef} className="flex gap-1 px-4 sm:px-6 pt-3 overflow-x-auto no-scrollbar border-b border-lineSoft bg-ivory/30">
             {sections.map((s) => (
               <button
                 key={s.id}
@@ -722,7 +722,7 @@ export default function Dossier() {
           </div>
 
           {/* document body */}
-          <div ref={docRef} data-lenis-prevent className="flex-1 px-8 py-7 overflow-y-auto">
+          <div ref={docRef} data-lenis-prevent className="flex-1 px-4 sm:px-8 py-7 overflow-y-auto">
             {section === 'overview' && (
               <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
                 <div className="lg:col-span-3 space-y-6">
